@@ -8,3 +8,7 @@
 manuscript
 .idea
 .vscode
+^bioc$
+^gh$
+^c188\.json$
+\.tar\.gz$
