@@ -27,9 +27,13 @@ compact_test_object <- function(object) {
   compact_object
 }
 
-seurat_data <- compact_test_object(readRDS(system.file(
-  "extdata", "human_panc_islets.Rds", package = "scGenePanel"
-)))
+# The Seurat example is only loaded when SeuratObject is installed (it is in Suggests)
+seurat_data <- NULL
+if (requireNamespace("SeuratObject", quietly = TRUE)) {
+  seurat_data <- compact_test_object(readRDS(system.file(
+    "extdata", "human_panc_islets.Rds", package = "scGenePanel"
+  )))
+}
 
 sce_data <- compact_test_object(readRDS(system.file(
   "extdata", "sce_object.Rds", package = "scGenePanel"

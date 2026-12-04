@@ -3,8 +3,6 @@
 export(scGenePanel)
 export(scGenePanelShiny)
 import(shiny)
-importFrom(Seurat,UpdateSeuratObject)
-importFrom(SummarizedExperiment,assayNames)
 importFrom(dplyr,
   filter,
   mutate
@@ -51,11 +49,5 @@ importFrom(shinydashboard,
   tabItems
 )
 importFrom(shinyjs,useShinyjs)
-importFrom(stats,
-  median,
-  quantile
-)
-importFrom(utils,
-  combn,
-  packageVersion
-)
+importFrom(stats,quantile)
+importFrom(utils,packageVersion)

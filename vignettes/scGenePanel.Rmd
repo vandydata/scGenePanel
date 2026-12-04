@@ -95,7 +95,7 @@ Alternatively, you can use your own Seurat or SingleCellExperiment object.
 ## Create a multi-panel plot
 
 ```{r prepare-seurat-example}
-library(Seurat)
+library(SeuratObject)
 
 # Load the Seurat object
 data <- readRDS(system.file("extdata", "human_panc_islets.Rds", package="scGenePanel"))

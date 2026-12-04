@@ -83,6 +83,11 @@ scGenePanel <- function(object,
                               group_order = NULL,
                               output_dir = tempdir()) {
 
+  # Seurat objects made with an older version are updated first
+  if (inherits(object, "Seurat")) {
+    object <- .update_seurat_object(object)
+  }
+
   # Get metadata, gene names and dimension reductions from the object
   obj_info <- .panel_metadata(object)
 

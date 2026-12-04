@@ -32,6 +32,8 @@ test_that("SCE logcounts are used when present", {
 })
 
 test_that("SCE and Seurat inputs give the same cell-frequency table", {
+  skip_if_not_installed("SeuratObject")
+
   sce_df <- suppressMessages(scGenePanel:::.panel_data(sce_data, "INS", "Age", "CellTypes", "umap"))
   seurat_df <- scGenePanel:::.panel_data(seurat_data, "INS", "Age", "CellTypes", "umap")
 

@@ -13,9 +13,9 @@ test_that("discrete palettes provide usable colors and warn on fallbacks", {
 })
 
 test_that("plot panels expose the expected plot structure", {
-  groups <- as.character(unique(seurat_data$Age))
+  groups <- as.character(unique(sce_data$Age))
 
-  panel_df <- scGenePanel:::.panel_data(seurat_data, "INS", "Age", "CellTypes", "umap")
+  panel_df <- suppressMessages(scGenePanel:::.panel_data(sce_data, "INS", "Age", "CellTypes", "umap"))
 
   umap <- scGenePanel:::umap_panel(
     panel_df, "CellTypes", "Beta", "Age", "INS", "umap", groups
@@ -39,7 +39,7 @@ test_that("plot panels expose the expected plot structure", {
 })
 
 test_that("violin colors are the same for a group in every cell type", {
-  panel_df <- scGenePanel:::.panel_data(seurat_data, "INS", "Age", "CellTypes", "umap")
+  panel_df <- suppressMessages(scGenePanel:::.panel_data(sce_data, "INS", "Age", "CellTypes", "umap"))
   groups <- as.character(unique(panel_df$group))
 
   # Remove one group from the first cell type, so the cell types have different groups
@@ -68,7 +68,7 @@ test_that("violin colors are the same for a group in every cell type", {
 })
 
 test_that("cell-frequency summary values and renderer agree", {
-  panel_df <- scGenePanel:::.panel_data(seurat_data, "INS", "Age", "CellTypes", "umap")
+  panel_df <- suppressMessages(scGenePanel:::.panel_data(sce_data, "INS", "Age", "CellTypes", "umap"))
   summary <- scGenePanel:::.cellfreq_summary(panel_df, "Beta", "Age")
 
   expect_named(summary, c(
@@ -76,7 +76,7 @@ test_that("cell-frequency summary values and renderer agree", {
     "25%", "50%", "75%", "100%"
   ))
 
-  beta_cells <- seurat_data[, seurat_data$CellTypes == "Beta"]
+  beta_cells <- sce_data[, sce_data$CellTypes == "Beta"]
   expected_counts <- table(beta_cells$Age)
   expect_equal(summary$n_cells, unname(as.integer(expected_counts[summary$Age])))
   expect_true(all(summary$`n_expressing (>0.25)` <= summary$n_cells))
@@ -87,7 +87,7 @@ test_that("cell-frequency summary values and renderer agree", {
 })
 
 test_that("UMAP panels share one color scale and follow group_order", {
-  panel_df <- scGenePanel:::.panel_data(seurat_data, "INS", "Age", "CellTypes", "umap")
+  panel_df <- suppressMessages(scGenePanel:::.panel_data(sce_data, "INS", "Age", "CellTypes", "umap"))
   groups <- as.character(unique(panel_df$group))
   group_order <- sort(groups, decreasing = TRUE)
 

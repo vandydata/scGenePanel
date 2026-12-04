@@ -1,4 +1,6 @@
 test_that("scGenePanel works with valid Seurat input and writes to output_dir", {
+  skip_if_not_installed("SeuratObject")
+
   output_dir <- tempfile("scGenePanel-test-")
   dir.create(output_dir)
 
@@ -40,24 +42,24 @@ test_that("scGenePanel works with SingleCellExperiment input", {
 
 test_that("scGenePanel validates inputs", {
   expect_error(
-    scGenePanel(seurat_data, "NONEXISTENT_GENE", "Age", "Beta", "CellTypes"),
+    scGenePanel(sce_data, "NONEXISTENT_GENE", "Age", "Beta", "CellTypes"),
     "not found"
   )
   expect_error(
-    scGenePanel(seurat_data, "INS", "Age", "Beta", "INVALID_COLUMN"),
+    scGenePanel(sce_data, "INS", "Age", "Beta", "INVALID_COLUMN"),
     "Cell type column.*not found in metadata"
   )
   expect_error(
-    scGenePanel(seurat_data, "INS", "Age", "INVALID_CELL_TYPE", "CellTypes"),
+    scGenePanel(sce_data, "INS", "Age", "INVALID_CELL_TYPE", "CellTypes"),
     "Cell type.*not found in column"
   )
   expect_error(
-    scGenePanel(seurat_data, "INS", "INVALID_GROUP", "Beta", "CellTypes"),
+    scGenePanel(sce_data, "INS", "INVALID_GROUP", "Beta", "CellTypes"),
     "Metadata group.*not found in object metadata"
   )
   expect_error(
     scGenePanel(data.frame(x = 1:10, y = 1:10), "INS", "Age", "Beta", "CellTypes"),
     "not a Seurat or SingleCellExperiment"
   )
-  expect_error(scGenePanel(seurat_data), "argument.*missing")
+  expect_error(scGenePanel(sce_data), "argument.*missing")
 })
