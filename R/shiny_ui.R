@@ -1,6 +1,6 @@
 #' Create the Shiny UI for scGenePanel
 #'
-#' @param data A Seurat object used to populate gene choices
+#' @param data A Seurat or SingleCellExperiment object used to populate gene choices
 #' @return A Shiny UI object
 #' @keywords internal
 #' @importFrom shinydashboard dashboardPage dashboardHeader dashboardSidebar dashboardBody
@@ -13,9 +13,12 @@ create_genepanel_ui <- function(data) {
   # get filenmae of the object, to be used in metadata display block
   object_name <- attr(data, "object_name") %||% "Unknown Dataset"
 
+  # Metadata, gene names and dimension reductions from the Seurat or SingleCellExperiment object
+  obj_info <- .panel_metadata(data)
+
   # Get metadata column names, filtering for categorical variables only
-  meta_cols_all <- colnames(data@meta.data)
-  meta_cols <- meta_cols_all[vapply(data@meta.data, function(x) {
+  meta_cols_all <- colnames(obj_info$meta)
+  meta_cols <- meta_cols_all[vapply(obj_info$meta, function(x) {
     # Keep factors, characters, and logicals
     if(is.factor(x) || is.character(x) || is.logical(x)) {
       return(TRUE)
@@ -29,7 +32,7 @@ create_genepanel_ui <- function(data) {
   }, logical(1))]
 
   # Get dimred embeddings from data object
-  embeddings <- names(data@reductions)
+  embeddings <- obj_info$reductions
 
 
   # If no categorical columns found, fall back to all columns
@@ -125,7 +128,7 @@ create_genepanel_ui <- function(data) {
         tags$a(
         href = "#",
         onclick = "document.querySelector('a[data-value=\"home\"]').click();",
-        tags$img(src = "inst/www/logo.svg", height = "150px")
+        tags$img(src = "scGenePanel-www/logo.svg", height = "150px")
         )
         ),
        id = "tabs",
@@ -332,8 +335,8 @@ create_genepanel_ui <- function(data) {
                       column(6,
                              tags$div(
                                class = "panel-image",
-                               tags$a(href = "inst/www/scGenePanel__ATF4_Beta_Age.jpg", target = "_blank",
-                                      tags$img(src = "inst/www/scGenePanel__ATF4_Beta_Age.jpg", width = "80%", style = "cursor: pointer; border: 2px solid #ddd; border-radius: 5px; hover: border-color: #007bff;")),
+                               tags$a(href = "scGenePanel-www/scGenePanel__ATF4_Beta_Age.jpg", target = "_blank",
+                                      tags$img(src = "scGenePanel-www/scGenePanel__ATF4_Beta_Age.jpg", width = "80%", style = "cursor: pointer; border: 2px solid #ddd; border-radius: 5px; hover: border-color: #007bff;")),
                              )
                       )
                     ),

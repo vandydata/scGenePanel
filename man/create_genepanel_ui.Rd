@@ -7,7 +7,7 @@
 create_genepanel_ui(data)
 }
 \arguments{
-\item{data}{A Seurat object used to populate gene choices}
+\item{data}{A Seurat or SingleCellExperiment object used to populate gene choices}
 }
 \value{
 A Shiny UI object

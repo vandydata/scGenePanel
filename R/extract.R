@@ -124,6 +124,45 @@
 }
 
 
+#' Update an old Seurat object to the installed SeuratObject version
+#'
+#' Seurat objects made with an older version are updated so they work with the
+#' installed SeuratObject package.
+#'
+#' @param object A Seurat object
+#' @return The Seurat object, updated if it was made with an older version
+#' @importFrom methods slotNames
+#' @importFrom utils packageVersion
+#' @noRd
+
+.update_seurat_object <- function(object) {
+
+  .check_seuratobject_installed()
+
+  # Check if Seurat object needs version updating
+  if ("version" %in% slotNames(object) && !is.null(object@version)) {
+    object_version <- package_version(object@version)
+    current_version <- packageVersion("SeuratObject")
+
+    # If object version is older than the installed SeuratObject version, update it
+    if (object_version < current_version) {
+      message("Detected Seurat object version ", object_version,
+              " (current: ", current_version, "). Updating object...")
+
+      object <- tryCatch({
+        SeuratObject::UpdateSeuratObject(object)
+      }, error = function(e) {
+        warning("Could not update Seurat object: ", e$message,
+                "\nProceeding with original object, but compatibility issues may occur.", call. = FALSE)
+        return(object)
+      })
+    }
+  }
+
+  return(object)
+}
+
+
 #' Check that SeuratObject is installed
 #'
 #' SeuratObject is only needed when the input is a Seurat object.

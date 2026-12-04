@@ -38,18 +38,25 @@ scGenePanelShiny <- function(object = NULL) {
     if (!inherits(object, c("Seurat", "SingleCellExperiment"))) {
       stop("object must be a Seurat or SingleCellExperiment object")
     }
-    # Convert to Seurat if needed
-    data <- .make_seurat(object)
+    data <- object
+
+    # Seurat objects made with an older version are updated first
+    if (inherits(data, "Seurat")) {
+      data <- .update_seurat_object(data)
+    }
 
     # Store the object name for use in the app
     attr(data, "object_name") <- object_name
     message(sprintf("Using provided data object: %s", object_name))
   } else {
-    # Load example data
-    data <- readRDS(system.file("extdata", "human_panc_islets.Rds", package = "scGenePanel"))
+    # Load example data (SingleCellExperiment, so it works without SeuratObject)
+    data <- readRDS(system.file("extdata", "sce_object.Rds", package = "scGenePanel"))
     attr(data, "object_name") <- "test_data"
     message("Using example pancreatic islet data")
   }
+
+  # Images used by the app (logo, example figure) from the installed package's www folder
+  shiny::addResourcePath("scGenePanel-www", system.file("www", package = "scGenePanel"))
 
   # Create UI and server
   ui <- create_genepanel_ui(data)

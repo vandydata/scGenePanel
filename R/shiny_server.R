@@ -1,6 +1,6 @@
 #' Create the Shiny server for scGenePanel
 #'
-#' @param data A Seurat object containing the single-cell data
+#' @param data A Seurat or SingleCellExperiment object containing the single-cell data
 #' @return A Shiny server function
 #' @keywords internal
 #' @importFrom shiny renderText renderPlot req updateSelectizeInput observe
@@ -10,9 +10,10 @@
 
 create_genepanel_server <- function(data) {
 
-  server <- function(input, output, session) {
+  # Metadata, gene names and dimension reductions from the Seurat or SingleCellExperiment object
+  obj_info <- .panel_metadata(data)
 
-    addResourcePath("inst/www", file.path(getwd(), "inst/www"))
+  server <- function(input, output, session) {
 
     # Fast gene search
     updateSelectizeInput(
@@ -34,8 +35,8 @@ create_genepanel_server <- function(data) {
       req(input$cell_type_colname)
 
       # Get the selected metadata column
-      if(input$cell_type_colname %in% colnames(data@meta.data)) {
-        cell_type_data <- data@meta.data[[input$cell_type_colname]]
+      if(input$cell_type_colname %in% colnames(obj_info$meta)) {
+        cell_type_data <- obj_info$meta[[input$cell_type_colname]]
 
         # Remove NA values and get counts
         cell_type_data <- cell_type_data[!is.na(cell_type_data)]
@@ -115,8 +116,8 @@ create_genepanel_server <- function(data) {
       }
 
       # Check if selected cell type exists in the selected metadata column
-      if(input$cell_type_colname %in% colnames(data@meta.data)) {
-        available_types <- unique(data@meta.data[[input$cell_type_colname]])
+      if(input$cell_type_colname %in% colnames(obj_info$meta)) {
+        available_types <- unique(obj_info$meta[[input$cell_type_colname]])
         available_types <- available_types[!is.na(available_types)]
         return(input$cell_type_name %in% as.character(available_types))
       }
