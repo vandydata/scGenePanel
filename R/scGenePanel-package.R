@@ -30,4 +30,4 @@
 #' @aliases scGenePanel-package
 "_PACKAGE"
 
-utils::globalVariables(c("expr", "group"))
+utils::globalVariables(c("expr", "group", "cell_type", "dim1", "dim2"))

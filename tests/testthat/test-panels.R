@@ -15,12 +15,13 @@ test_that("discrete palettes provide usable colors and warn on fallbacks", {
 test_that("plot panels expose the expected plot structure", {
   groups <- as.character(unique(seurat_data$Age))
 
+  panel_df <- scGenePanel:::.panel_data(seurat_data, "INS", "Age", "CellTypes", "umap")
+
   umap <- scGenePanel:::umap_panel(
-    seurat_data, "CellTypes", "Beta", "Age", "INS", "umap", groups
+    panel_df, "CellTypes", "Beta", "Age", "INS", "umap", groups
   )
   expect_true(inherits(umap, "patchwork"))
-
-  panel_df <- scGenePanel:::.panel_data(seurat_data, "INS", "Age", "CellTypes", "umap")
+  expect_length(umap, length(groups))
   violin_sig <- scGenePanel:::violin_sig_panel(
     panel_df, "CellTypes", "Beta", "Age", "INS", "Dark2", groups
   )
@@ -83,4 +84,33 @@ test_that("cell-frequency summary values and renderer agree", {
 
   table_grob <- scGenePanel:::cellfreq_panel(panel_df, "Beta", "Age", "INS")
   expect_true(grid::is.grob(table_grob))
+})
+
+test_that("UMAP panels share one color scale and follow group_order", {
+  panel_df <- scGenePanel:::.panel_data(seurat_data, "INS", "Age", "CellTypes", "umap")
+  groups <- as.character(unique(panel_df$group))
+  group_order <- sort(groups, decreasing = TRUE)
+
+  umap <- scGenePanel:::umap_panel(
+    panel_df, "CellTypes", "Beta", "Age", "INS", "umap", groups, group_order
+  )
+
+  # Panels follow group_order
+  titles <- vapply(seq_along(umap), function(i) umap[[i]][[1]]$labels$title, character(1))
+  expect_equal(titles, group_order)
+
+  # Every panel uses the same color limits, from 0 to the highest expression
+  expected_limits <- c(0, max(panel_df$expr))
+  for (i in seq_along(umap)) {
+    color_scale <- umap[[i]][[1]]$scales$get_scales("colour")
+    expect_equal(color_scale$limits, expected_limits)
+  }
+
+  # Cells without expression are NA (light gray) and drawn first, under the expressing cells
+  first_panel_data <- umap[[1]][[1]]$data
+  expect_true(all(is.na(first_panel_data$expr) | first_panel_data$expr > 0))
+  n_na <- sum(is.na(first_panel_data$expr))
+  if (n_na > 0) {
+    expect_true(all(is.na(first_panel_data$expr[seq_len(n_na)])))
+  }
 })

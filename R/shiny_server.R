@@ -133,7 +133,7 @@ create_genepanel_server <- function(data) {
       req(inputs_valid())
 
       tryCatch({
-        # Per-cell data used by the table panel, without cells that have NAs
+        # Per-cell data used by all panels, without cells that have NAs
         panel_df <- .panel_data(data,
                                 gene = input$Gene,
                                 meta_group = input$meta_group,
@@ -141,15 +141,12 @@ create_genepanel_server <- function(data) {
                                 dim_red = input$dim_red)
         panel_df <- .validate_and_clean_nas(panel_df, input$cell_type_colname, input$meta_group)
 
-        # The UMAP and violin panels still use the Seurat object, with the same cells as panel_df
-        data <- data[, rownames(panel_df)]
-
         # Get the levels for the metadata group
         levels_idents <- unique(panel_df$group)
         levels_idents <- as.character(levels_idents)
 
         message("Generating UMAP panel...")
-        umap <- umap_panel(seurat_obj = data,
+        umap <- umap_panel(panel_df = panel_df,
                            cell_type_colname = input$cell_type_colname,
                            cell_type_name = input$cell_type_name,
                            meta_group = input$meta_group,
@@ -219,10 +216,17 @@ create_genepanel_server <- function(data) {
       req(inputs_valid())
 
       tryCatch({
-        levels_idents <- unique(data[[input$meta_group]][, 1])
+        panel_df <- .panel_data(data,
+                                gene = input$Gene,
+                                meta_group = input$meta_group,
+                                cell_type_colname = input$cell_type_colname,
+                                dim_red = input$dim_red)
+        panel_df <- .validate_and_clean_nas(panel_df, input$cell_type_colname, input$meta_group)
+
+        levels_idents <- unique(panel_df$group)
         levels_idents <- as.character(levels_idents)
 
-        umap_panel(seurat_obj = data,
+        umap_panel(panel_df = panel_df,
                    cell_type_colname = input$cell_type_colname,
                    cell_type_name = input$cell_type_name,
                    meta_group = input$meta_group,

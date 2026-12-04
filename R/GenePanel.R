@@ -140,14 +140,10 @@ scGenePanel <- function(object,
   levels_idents <- unique(panel_df$group)
   levels_idents <- as.character(levels_idents)
 
-  # The UMAP and violin panels still use a Seurat object, with the same cells as panel_df
-  seurat_obj <- .make_seurat(object = object)
-  seurat_obj <- seurat_obj[, rownames(panel_df)]
-
 
   # UMAP plots
   message("Step 1 - UMAP plots")
-  umap <- umap_panel(seurat_obj,
+  umap <- umap_panel(panel_df,
                          cell_type_colname,
                          cell_type_name,
                          meta_group,
