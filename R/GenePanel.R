@@ -83,55 +83,66 @@ scGenePanel <- function(object,
                               group_order = NULL,
                               output_dir = tempdir()) {
 
-  # Convert to Seurat object
-  seurat_obj <- .make_seurat(object = object)
+  # Get metadata, gene names and dimension reductions from the object
+  obj_info <- .panel_metadata(object)
 
   # Check if gene included in object
-  .is_gene(seurat_obj, gene = gene)
+  .is_gene(obj_info, gene = gene)
 
   # Check if 'cell_type_colname' exists
-  .is_cell_type_colname(seurat_obj, cell_type_colname = cell_type_colname)
+  .is_cell_type_colname(obj_info, cell_type_colname = cell_type_colname)
 
   # Check if 'cell_type_name' exists
   .is_cell_type_name(
-    seurat_obj,
+    obj_info,
     cell_type_colname = cell_type_colname,
     cell_type_name = cell_type_name
   )
 
   # Check if 'meta_group' exists
-  .is_meta_group(seurat_obj, meta_group = meta_group)
+  .is_meta_group(obj_info, meta_group = meta_group)
 
-  # Check if dimension reduction embedding exists
-  .check_if_dim_red_exists(seurat_obj, dim_red = dim_red)
+  # Check if dimension reduction embedding exists, and use the name as stored in the object (e.g. "umap" vs "UMAP")
+  dim_red <- .check_if_dim_red_exists(obj_info, dim_red = dim_red)
 
     # Check cell count adequacy for meaningful analysis
   .check_cell_counts(
-    seurat_obj,
+    obj_info,
     meta_group = meta_group,
     cell_type_colname = cell_type_colname
   )
 
+  # Per-cell expression, cell type, group and embedding used by the panels
+  panel_df <- .panel_data(
+    object,
+    gene = gene,
+    meta_group = meta_group,
+    cell_type_colname = cell_type_colname,
+    dim_red = dim_red
+  )
+
   # Check for and clean NAs in key metadata columns
-  seurat_obj <- .validate_and_clean_nas(
-    seurat_obj,
+  panel_df <- .validate_and_clean_nas(
+    panel_df,
     cell_type_colname = cell_type_colname,
     meta_group = meta_group
   )
 
 
   # Check if there are enough cells for meaningful analysis
-  meta_data <- seurat_obj@meta.data
-  cell_counts <- table(meta_data[[cell_type_colname]], meta_data[[meta_group]])
+  cell_counts <- table(panel_df$cell_type, panel_df$group)
   if (any(cell_counts < 10)) {
     warning("Some groups have very few cells (< 10). Results may not be meaningful.",
             call. = FALSE)
   }
 
   # Retrieve group idents to visualize with
-  Seurat::Idents(seurat_obj) <- meta_group
-  levels_idents <- unique(seurat_obj[[meta_group]][, 1])
+  levels_idents <- unique(panel_df$group)
   levels_idents <- as.character(levels_idents)
+
+  # The UMAP and violin panels still use a Seurat object, with the same cells as panel_df
+  seurat_obj <- .make_seurat(object = object)
+  seurat_obj <- seurat_obj[, rownames(panel_df)]
 
 
   # UMAP plots
@@ -157,12 +168,10 @@ scGenePanel <- function(object,
 
   # Cell frequency table
   message("Step 3 - Table")
-  table <- cellfreq_panel(seurat_obj,
-                                cell_type_colname,
-                                cell_type_name,
-                                meta_group,
-                                gene,
-                                col_palette)
+  table <- cellfreq_panel(panel_df,
+                          cell_type_name,
+                          meta_group,
+                          gene)
 
   message("Step 4 - Assembling panel")
 

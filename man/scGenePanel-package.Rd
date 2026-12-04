@@ -51,6 +51,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Jean-Philippe Cartailler \email{jp.cartailler@vanderbilt.edu} (\href{https://orcid.org/0000-0002-0312-2391}{ORCID})
   \item Shristi Shrestha \email{shristi.shrestha.2@vanderbilt.edu} (\href{https://orcid.org/0000-0003-4519-1712}{ORCID})
 }
 

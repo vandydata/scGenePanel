@@ -2,45 +2,60 @@
 
 export(scGenePanel)
 export(scGenePanelShiny)
-import(flextable)
 import(shiny)
 importFrom(Seurat,UpdateSeuratObject)
 importFrom(SummarizedExperiment,assayNames)
-importFrom(dplyr,filter)
-importFrom(dplyr,mutate)
-importFrom(ggplot2,annotate)
-importFrom(ggplot2,annotation_custom)
-importFrom(ggplot2,element_rect)
-importFrom(ggplot2,ggplot)
-importFrom(ggplot2,margin)
-importFrom(ggplot2,theme)
-importFrom(ggplot2,theme_void)
-importFrom(ggplot2,xlim)
-importFrom(ggplot2,ylim)
-importFrom(ggpubr,annotate_figure)
-importFrom(ggpubr,ggarrange)
-importFrom(ggpubr,rremove)
-importFrom(ggpubr,text_grob)
+importFrom(dplyr,
+  filter,
+  mutate
+)
+importFrom(ggplot2,
+  annotate,
+  annotation_custom,
+  element_rect,
+  ggplot,
+  margin,
+  theme,
+  theme_void,
+  xlim,
+  ylim
+)
+importFrom(ggpubr,
+  annotate_figure,
+  ggarrange,
+  rremove,
+  text_grob
+)
 importFrom(magrittr,"%>%")
-importFrom(methods,as)
-importFrom(methods,is)
-importFrom(methods,slotNames)
-importFrom(shiny,observe)
-importFrom(shiny,renderPlot)
-importFrom(shiny,renderText)
-importFrom(shiny,req)
-importFrom(shiny,updateSelectizeInput)
+importFrom(methods,
+  as,
+  is,
+  slotNames
+)
+importFrom(shiny,
+  observe,
+  renderPlot,
+  renderText,
+  req,
+  updateSelectizeInput
+)
 importFrom(shinyWidgets,addSpinner)
-importFrom(shinydashboard,dashboardBody)
-importFrom(shinydashboard,dashboardHeader)
-importFrom(shinydashboard,dashboardPage)
-importFrom(shinydashboard,dashboardSidebar)
-importFrom(shinydashboard,menuItem)
-importFrom(shinydashboard,sidebarMenu)
-importFrom(shinydashboard,tabItem)
-importFrom(shinydashboard,tabItems)
+importFrom(shinydashboard,
+  dashboardBody,
+  dashboardHeader,
+  dashboardPage,
+  dashboardSidebar,
+  menuItem,
+  sidebarMenu,
+  tabItem,
+  tabItems
+)
 importFrom(shinyjs,useShinyjs)
-importFrom(stats,median)
-importFrom(stats,quantile)
-importFrom(utils,combn)
-importFrom(utils,packageVersion)
+importFrom(stats,
+  median,
+  quantile
+)
+importFrom(utils,
+  combn,
+  packageVersion
+)

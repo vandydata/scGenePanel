@@ -39,10 +39,8 @@ test_that("plot panels expose the expected plot structure", {
 })
 
 test_that("cell-frequency summary values and renderer agree", {
-  summary <- scGenePanel:::.cellfreq_summary(
-    seurat_data, "CellTypes", "Beta", "Age", "INS"
-  )
-
+  panel_df <- scGenePanel:::.panel_data(seurat_data, "INS", "Age", "CellTypes", "umap")
+  summary <- scGenePanel:::.cellfreq_summary(panel_df, "Beta", "Age")
 
   expect_named(summary, c(
     "Age", "n_cells", "n_expressing (>0.25)", "% expressed",
@@ -55,8 +53,6 @@ test_that("cell-frequency summary values and renderer agree", {
   expect_true(all(summary$`n_expressing (>0.25)` <= summary$n_cells))
   expect_true(all(summary$`% expressed` >= 0 & summary$`% expressed` <= 100))
 
-  table_grob <- scGenePanel:::cellfreq_panel(
-    seurat_data, "CellTypes", "Beta", "Age", "INS", "Dark2"
-  )
+  table_grob <- scGenePanel:::cellfreq_panel(panel_df, "Beta", "Age", "INS")
   expect_true(grid::is.grob(table_grob))
 })

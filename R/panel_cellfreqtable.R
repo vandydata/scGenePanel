@@ -3,26 +3,24 @@
 #' This separates the deterministic summary calculation from its flextable
 #' rendering, allowing the values displayed in the table to be unit tested.
 #'
+#' @param panel_df Per-cell data.frame returned by .panel_data()
+#' @param cell_type_name Cell type to summarize.
+#' @param meta_group Metadata column defining groups, used as the first column name.
 #' @return A data frame used to construct the cell-frequency table.
 #' @keywords internal
 #' @noRd
-.cellfreq_summary <- function(seurat_obj,
-                              cell_type_colname,
+.cellfreq_summary <- function(panel_df,
                               cell_type_name,
-                              meta_group,
-                              gene) {
-  Seurat::Idents(seurat_obj) <- cell_type_colname
-  selected_cluster_cells <- subset(seurat_obj, idents = cell_type_name)
+                              meta_group) {
+  selected_cluster_cells <- panel_df[panel_df$cell_type == cell_type_name, ]
 
-  group_values <- selected_cluster_cells@meta.data[[meta_group]]
+  group_values <- selected_cluster_cells$group
   group_levels <- if (is.factor(group_values)) {
     levels(droplevels(group_values))
   } else {
     unique(as.character(group_values))
   }
-  expression <- as.numeric(
-    Seurat::GetAssayData(selected_cluster_cells[["RNA"]])[gene, ]
-  )
+  expression <- selected_cluster_cells$expr
 
   summary_table <- do.call(rbind, lapply(group_levels, function(group) {
     group_expression <- expression[as.character(group_values) == group]
@@ -46,27 +44,21 @@
 
 #' Generate a cell-frequency table for scGenePanel
 #'
-#' @param seurat_obj A Seurat object.
-#' @param cell_type_colname Metadata column containing cell-type annotations.
+#' @param panel_df Per-cell data.frame returned by .panel_data()
 #' @param cell_type_name Cell type to summarize.
 #' @param meta_group Metadata column defining groups.
-#' @param gene Gene to summarize.
-#' @param col_palette Unused; retained for compatibility with the panel API.
+#' @param gene Gene to summarize, used in the "no expression" message.
 #' @return A grob containing cell counts and expression summaries.
 #' @keywords internal
 #' @noRd
-cellfreq_panel <- function(seurat_obj,
-                           cell_type_colname,
+cellfreq_panel <- function(panel_df,
                            cell_type_name,
                            meta_group,
-                           gene,
-                           col_palette) {
+                           gene) {
   combined_cc_table <- .cellfreq_summary(
-    seurat_obj = seurat_obj,
-    cell_type_colname = cell_type_colname,
+    panel_df = panel_df,
     cell_type_name = cell_type_name,
-    meta_group = meta_group,
-    gene = gene
+    meta_group = meta_group
   )
 
   if (all(combined_cc_table$`n_expressing (>0.25)` == 0)) {

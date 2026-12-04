@@ -73,18 +73,18 @@
 #
 #' Check if cell type metadata exists
 #'
-#' Check to see if cell type metadata column name exist in the seurat object,
+#' Check to see if cell type metadata column name exist in the object,
 #'   if not returns an error
 #'
-#' @param seurat_obj A Seurat object
+#' @param obj_info List returned by .panel_metadata()
 #' @param cell_type_colname The metadata column name that contains the cell
 #' identity annotations
 #' @return returns an error message if cell_type_colname does not exist
 #' @noRd
 
-.is_cell_type_colname <- function(seurat_obj, cell_type_colname) {
+.is_cell_type_colname <- function(obj_info, cell_type_colname) {
 
-  meta_col_names <- colnames(x = seurat_obj@meta.data)
+  meta_col_names <- colnames(obj_info$meta)
 
     if (missing(cell_type_colname) || is.null(cell_type_colname) || cell_type_colname == "") {
       stop(sprintf("Please specify a cell_type_colname. Available options: %s",
@@ -103,26 +103,27 @@
 
 #' Check if cell type name exists
 #'
-#' Check to see if cell type  name exist in the seurat object, if not returns an
+#' Check to see if cell type  name exist in the object, if not returns an
 #'   error
 #'
-#' @param seurat_obj A Seurat object
+#' @param obj_info List returned by .panel_metadata()
 #' @param cell_type_name The cell type identity to highlight in UMAP
 #' @param cell_type_colname The metadata column name that contains the cell
 #'   identity annotations
 #' @return returns an error message if cell type name does not exist
 #' @noRd
 
-.is_cell_type_name <- function(seurat_obj, cell_type_name, cell_type_colname) {
+.is_cell_type_name <- function(obj_info, cell_type_name, cell_type_colname) {
+
+  meta <- obj_info$meta
 
   # Check for missing or empty cell_type_name
   if (missing(cell_type_name) || is.null(cell_type_name) || cell_type_name == "") {
-    available_types <- unique(seurat_obj@meta.data[[cell_type_colname]])
+    available_types <- unique(meta[[cell_type_colname]])
     stop(sprintf("Please specify the column cell types are stored in. Available columns: %s",
                  paste(available_types, collapse = ", ")), call. = FALSE)
   }
 
-  meta <- seurat_obj@meta.data
   cell_type_column <- meta[, cell_type_colname]
 
   if (!cell_type_name %in% cell_type_column) {
@@ -139,21 +140,21 @@
 #'
 #' Check if 'meta_group' exists
 #'
-#' @param seurat_obj A Seurat object
+#' @param obj_info List returned by .panel_metadata()
 #' @param meta_group The metadata column name of the variable to split the UMAP,
 #' violinplot and cell frequency table by. for example, to split by disease
 #' condition
 #' @return returns an error message if meta_group does not exist
 #' @noRd
 
-.is_meta_group <- function(seurat_obj, meta_group = "") {
+.is_meta_group <- function(obj_info, meta_group = "") {
+
+  meta_col_names <- colnames(obj_info$meta)
 
   if (missing(meta_group) || is.null(meta_group) || meta_group == "") {
     stop(sprintf("Please specify a metadata group for splitting. Available columns: %s",
-                 paste(colnames(seurat_obj@meta.data), collapse = ", ")), call. = FALSE)
+                 paste(meta_col_names, collapse = ", ")), call. = FALSE)
   }
-
-  meta_col_names <- colnames(x = seurat_obj@meta.data)
 
   if (!meta_group %in% meta_col_names) {
     error_message <- paste0(
@@ -164,7 +165,7 @@
   }
 
   # Additional check: warn if meta_group has only one unique value
-  meta_values <- unique(seurat_obj@meta.data[[meta_group]])
+  meta_values <- unique(obj_info$meta[[meta_group]])
   if (length(meta_values) == 1) {
     warning("Meta group '", meta_group, "' has only one unique value (",
             meta_values, "). Plots may not be meaningful.", call. = FALSE)
@@ -176,14 +177,14 @@
 #'
 #' Check if gene included in object
 #'
-#' @param seurat_obj A Seurat object
+#' @param obj_info List returned by .panel_metadata()
 #' @param gene Name of gene
-#' @return returns an error message if gene is not found in seurat object
+#' @return returns an error message if gene is not found in the object
 #' @noRd
 
-.is_gene <- function(seurat_obj, gene) {
+.is_gene <- function(obj_info, gene) {
 
-  gene_names <- rownames(seurat_obj)
+  gene_names <- obj_info$genes
   if (!gene %in% gene_names) {
     stop(sprintf("Gene '%s' not found in the object.\nUse `rownames(your_object)` to see all %d available genes.",
                  gene, length(gene_names)), call. = FALSE)
@@ -194,15 +195,15 @@
 #'
 #' Check if there are enough cells in each group for meaningful analysis
 #'
-#' @param object A Seurat object
+#' @param obj_info List returned by .panel_metadata()
 #' @param meta_group The metadata column to group by
 #' @param cell_type_colname The cell type column
 #' @param min_cells Minimum number of cells required per group (default: 3)
 #' @return warning if any groups have too few cells
 #' @noRd
 
-.check_cell_counts <- function(seurat_obj, meta_group, cell_type_colname, min_cells = 3) {
-  meta_data <- seurat_obj@meta.data
+.check_cell_counts <- function(obj_info, meta_group, cell_type_colname, min_cells = 3) {
+  meta_data <- obj_info$meta
 
   # Create cross-tabulation of cell types and meta groups
   cell_counts <- table(meta_data[[cell_type_colname]], meta_data[[meta_group]])
@@ -228,38 +229,35 @@
 
 #' Check if dimension reduction embedding exists
 #'
-#' Check if the specified dimension reduction embedding exists in the Seurat object
-#' @param seurat_obj A Seurat object
+#' Check if the specified dimension reduction embedding exists in the object.
+#' The name is matched ignoring case, so "umap" also finds "UMAP".
+#' @param obj_info List returned by .panel_metadata()
 #' @param dim_red The name of the dimension reduction embedding to check
 #' @return returns an error message if the specified dimension reduction does not exist
-#' #' @noRd
-.check_if_dim_red_exists <- function(seurat_obj, dim_red) {
-
-  if (!dim_red %in% names(seurat_obj@reductions)) {
-    stop(sprintf("Dimension reduction '%s' not found in the object.\nAvailable reductions: %s",
-                 dim_red, paste(names(seurat_obj@reductions), collapse = ", ")), call. = FALSE)
-  }
+#' @noRd
+.check_if_dim_red_exists <- function(obj_info, dim_red) {
+  .match_dim_red(dim_red, obj_info$reductions)
 }
 
 #' Check for and handle NAs in key metadata columns
 #'
-#' Check if there are NAs in cell_type_colname and meta_group columns.
-#' If found, subset the object to remove cells with NAs in either column.
+#' Check if there are NAs in the cell type and metadata group columns.
+#' If found, remove those cells.
 #'
-#' @param seurat_obj A Seurat object
+#' @param panel_df Per-cell data.frame returned by .panel_data()
 #' @param cell_type_colname The metadata column name that contains cell type annotations
 #' @param meta_group The metadata column name to group by
-#' @return A cleaned Seurat object with cells containing NAs removed, or original object if no NAs found
+#' @return The data.frame with cells containing NAs removed, or the original data.frame if no NAs found
 #' @noRd
 
-.validate_and_clean_nas <- function(seurat_obj, cell_type_colname, meta_group) {
+.validate_and_clean_nas <- function(panel_df, cell_type_colname, meta_group) {
 
   # Check for NAs in cell_type_colname
-  na_celltype <- is.na(seurat_obj@meta.data[[cell_type_colname]])
+  na_celltype <- is.na(panel_df$cell_type)
   n_na_celltype <- sum(na_celltype)
 
   # Check for NAs in meta_group
-  na_metagroup <- is.na(seurat_obj@meta.data[[meta_group]])
+  na_metagroup <- is.na(panel_df$group)
   n_na_metagroup <- sum(na_metagroup)
 
   # Check for NAs in either column
@@ -272,14 +270,13 @@
     message("  - ", n_na_metagroup, " cells with NA in '", meta_group, "'")
     message("Removing cells with NAs from analysis...")
 
-    # Subset to remove cells with NAs in either column
-    cells_to_keep <- !na_either
-    cleaned_obj <- seurat_obj[, cells_to_keep]
+    # Keep only the cells without NAs in either column
+    cleaned_df <- panel_df[!na_either, ]
 
-    message("After cleaning: ", ncol(cleaned_obj), " cells remaining (removed ", n_na_total, " cells)")
-    return(cleaned_obj)
+    message("After cleaning: ", nrow(cleaned_df), " cells remaining (removed ", n_na_total, " cells)")
+    return(cleaned_df)
   } else {
     message("No NAs found in '", cell_type_colname, "' or '", meta_group, "' columns")
-    return(seurat_obj)
+    return(panel_df)
   }
 }

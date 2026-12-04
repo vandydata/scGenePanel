@@ -2,9 +2,9 @@
 % Please edit documentation in R/GenePanel.R
 \name{scGenePanel}
 \alias{scGenePanel}
-\title{scGenePanel - A method for generating scRNAseq multi-panel gene expression
+\title{scGenePanel - A method for generating scRNAseq multi-panel gene expression plots /
 visuals that are focused on one gene, all cell types, and a chosen metadata
-attribute of interest.}
+attribute of interest}
 \usage{
 scGenePanel(
   object,
