@@ -50,19 +50,15 @@
       stop("counts assay is empty", call. = FALSE)
     }
 
-    # Convert SingleCellExperiment object to Seurat object
-    converted_obj <- Seurat::as.Seurat(object, counts = "counts", data = NULL)
-
-    # Add normalized counts if it doesn't exist
-    tryCatch({
-      if ("logcounts" %in% SummarizedExperiment::assayNames(object)) {
-        converted_obj <- Seurat::as.Seurat(object, counts = "counts", data = "logcounts")
-      }
-    }, error = function(e) {
-      # if log counts does not exist, add log normalization
+    # Convert SingleCellExperiment object to Seurat object, using logcounts if it exists,
+    # otherwise log-normalize the counts
+    if ("logcounts" %in% SummarizedExperiment::assayNames(object)) {
+      converted_obj <- Seurat::as.Seurat(object, counts = "counts", data = "logcounts")
+    } else {
+      converted_obj <- Seurat::as.Seurat(object, counts = "counts", data = NULL)
       converted_obj <- Seurat::NormalizeData(converted_obj)
       message("logcounts assay is empty. log normalization added")
-    })
+    }
 
     # Add a compatible assay name "RNA"
     converted_obj@assays$RNA <- converted_obj@assays$originalexp
