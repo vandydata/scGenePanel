@@ -24,7 +24,9 @@
 #'   are "Tableau" or RColorBrewer qualitative variables like "Dark2", "Paired",
 #'   "Set1", "Set2", "Set3", "Accent" etc.
 #' @param group_order User defined order of the meta_groups to be displayed
-#' @param output_dir Output directory where the image will be saved
+#' @param output_dir Directory where a PNG and a PDF of the panel are saved. The
+#'   default `NULL` does not save any file; the returned plot can be saved with
+#'   `ggplot2::ggsave()`
 #' @return A ggplot object containing a multi-panel visualization with UMAP
 #' plots, violin plots, and cell frequency statistics for the specified gene
 #' and cell type
@@ -81,7 +83,7 @@ scGenePanel <- function(object,
                               dim_red = "umap",
                               col_palette = "Tableau",
                               group_order = NULL,
-                              output_dir = tempdir()) {
+                              output_dir = NULL) {
 
   # Seurat objects made with an older version are updated first
   if (inherits(object, "Seurat")) {
@@ -133,13 +135,6 @@ scGenePanel <- function(object,
     meta_group = meta_group
   )
 
-
-  # Check if there are enough cells for meaningful analysis
-  cell_counts <- table(panel_df$cell_type, panel_df$group)
-  if (any(cell_counts < 10)) {
-    warning("Some groups have very few cells (< 10). Results may not be meaningful.",
-            call. = FALSE)
-  }
 
   # Retrieve group idents to visualize with
   levels_idents <- unique(panel_df$group)
@@ -203,61 +198,59 @@ scGenePanel <- function(object,
       size = 12)
   )
 
-  # Sanitize file name
-  cell_type_name_clean <- cell_type_name
-
-  if(grepl("[/?!]", cell_type_name_clean)) {
-    cell_type_name_clean <- gsub("[#\\/?!{}<>*'\"|=@\`]", "-", cell_type_name_clean)
-    warning("Cell type name contains disallowed characters. Replacing with '-'.")
-  }
-
-  if(grepl("[ \t\n]", cell_type_name_clean)) {
-    cell_type_name_clean <- gsub("[ ]", "_", cell_type_name_clean)
-    warning("Cell type name contains whitespace characters. Replacing with '_'.")
-  }
-
-  filename_partial <- paste0(output_dir, "/scGenePanel__", gene, "_", cell_type_name_clean, "_", meta_group, "_", dim_red)
-
-  # Check the operating system and dir slashes
-  if (.Platform$OS.type == "unix") {
-    # Convert backslashes to forward slashes
-    filename_partial <- gsub("\\\\", "/", filename_partial)
-  } else if (.Platform$OS.type == "windows") {
-    # Convert forward slashes to backslashes
-    filename_partial <- gsub("/", "\\\\", filename_partial)
-  } else {
-    warning("Unsupported operating system; output file paths may be incorrect.", call. = FALSE)
-  }
-
   figure <- figure + ggpubr::rremove("grid")
 
-  # Export figure
-  filename <- paste0(filename_partial , ".png")
-  ggplot2::ggsave(
-    filename,
-    plot = figure,
-    width = 12,
-    height = 7,
-    scale = 2,
-    dpi = 600,
-    units = "in",
-    limitsize = FALSE,
-    bg = "white")
-  message(sprintf("Step 5 - Plot saved: %s", filename))
+  # Save PNG and PDF only when an output directory is given.
+  # Otherwise the plot is just returned, and can be saved with ggplot2::ggsave().
+  if (!is.null(output_dir)) {
 
-  filename <- paste0(filename_partial , ".pdf")
-  ggplot2::ggsave(
-    filename,
-    plot = figure,
-    width = 12,
-    height = 7,
-    scale = 2,
-    dpi = 600,
-    units = "in",
-    limitsize = FALSE,
-    bg = "white",
-    device = grDevices::cairo_pdf)
-  message(sprintf("Step 5 - Plot saved: %s", filename))
+    if (!dir.exists(output_dir)) {
+      stop(sprintf("output_dir '%s' does not exist", output_dir), call. = FALSE)
+    }
+
+    # Sanitize file name
+    cell_type_name_clean <- cell_type_name
+
+    if(grepl("[/?!]", cell_type_name_clean)) {
+      cell_type_name_clean <- gsub("[#\\/?!{}<>*'\"|=@\`]", "-", cell_type_name_clean)
+      warning("Cell type name contains disallowed characters. Replacing with '-'.")
+    }
+
+    if(grepl("[ \t\n]", cell_type_name_clean)) {
+      cell_type_name_clean <- gsub("[ ]", "_", cell_type_name_clean)
+      warning("Cell type name contains whitespace characters. Replacing with '_'.")
+    }
+
+    file_base <- paste0("scGenePanel__", gene, "_", cell_type_name_clean, "_", meta_group, "_", dim_red)
+
+    # Export figure
+    filename <- file.path(output_dir, paste0(file_base, ".png"))
+    ggplot2::ggsave(
+      filename,
+      plot = figure,
+      width = 12,
+      height = 7,
+      scale = 2,
+      dpi = 600,
+      units = "in",
+      limitsize = FALSE,
+      bg = "white")
+    message(sprintf("Step 5 - Plot saved: %s", filename))
+
+    filename <- file.path(output_dir, paste0(file_base, ".pdf"))
+    ggplot2::ggsave(
+      filename,
+      plot = figure,
+      width = 12,
+      height = 7,
+      scale = 2,
+      dpi = 600,
+      units = "in",
+      limitsize = FALSE,
+      bg = "white",
+      device = grDevices::cairo_pdf)
+    message(sprintf("Step 5 - Plot saved: %s", filename))
+  }
 
   return(figure)
 }

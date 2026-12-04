@@ -63,3 +63,34 @@ test_that("scGenePanel validates inputs", {
   )
   expect_error(scGenePanel(sce_data), "argument.*missing")
 })
+
+test_that("scGenePanel only saves files when output_dir is given", {
+  # Default output_dir = NULL: the plot is returned and no file is written
+  files_before <- list.files(tempdir(), pattern = "^scGenePanel__", recursive = TRUE)
+  result <- suppressMessages(suppressWarnings(scGenePanel(
+    object = sce_data,
+    gene = "INS",
+    meta_group = "Age",
+    cell_type_name = "Beta",
+    cell_type_colname = "CellTypes"
+  )))
+  files_after <- list.files(tempdir(), pattern = "^scGenePanel__", recursive = TRUE)
+
+  expect_s3_class(result, "ggplot")
+  expect_equal(files_after, files_before)
+
+  # With output_dir, a PNG and a PDF are written there
+  output_dir <- tempfile("scGenePanel-test-")
+  dir.create(output_dir)
+  suppressMessages(suppressWarnings(scGenePanel(sce_data, "INS", "Age", "Beta", "CellTypes",
+                                                output_dir = output_dir)))
+  expect_setequal(list.files(output_dir), c("scGenePanel__INS_Beta_Age_umap.png",
+                                            "scGenePanel__INS_Beta_Age_umap.pdf"))
+
+  # A directory that does not exist gives a clear error
+  expect_error(
+    suppressMessages(suppressWarnings(scGenePanel(sce_data, "INS", "Age", "Beta", "CellTypes",
+                                                  output_dir = file.path(tempdir(), "does-not-exist")))),
+    "output_dir.*does not exist"
+  )
+})

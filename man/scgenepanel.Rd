@@ -15,7 +15,7 @@ scGenePanel(
   dim_red = "umap",
   col_palette = "Tableau",
   group_order = NULL,
-  output_dir = tempdir()
+  output_dir = NULL
 )
 }
 \arguments{
@@ -42,7 +42,9 @@ are "Tableau" or RColorBrewer qualitative variables like "Dark2", "Paired",
 
 \item{group_order}{User defined order of the meta_groups to be displayed}
 
-\item{output_dir}{Output directory where the image will be saved}
+\item{output_dir}{Directory where a PNG and a PDF of the panel are saved. The
+default \code{NULL} does not save any file; the returned plot can be saved with
+\code{ggplot2::ggsave()}}
 }
 \value{
 A ggplot object containing a multi-panel visualization with UMAP
