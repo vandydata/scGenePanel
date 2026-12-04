@@ -158,7 +158,7 @@ create_genepanel_server <- function(data) {
                            levels_idents = levels_idents)
 
         message("Generating violin panel...")
-        violin <- violin_sig_panel(seurat_obj = data,
+        violin <- violin_sig_panel(panel_df = panel_df,
                                    cell_type_colname = input$cell_type_colname,
                                    cell_type_name = input$cell_type_name,
                                    meta_group = input$meta_group,
@@ -248,10 +248,17 @@ create_genepanel_server <- function(data) {
       req(inputs_valid())
 
       tryCatch({
-        levels_idents <- unique(data[[input$meta_group]][, 1])
+        panel_df <- .panel_data(data,
+                                gene = input$Gene,
+                                meta_group = input$meta_group,
+                                cell_type_colname = input$cell_type_colname,
+                                dim_red = input$dim_red)
+        panel_df <- .validate_and_clean_nas(panel_df, input$cell_type_colname, input$meta_group)
+
+        levels_idents <- unique(panel_df$group)
         levels_idents <- as.character(levels_idents)
 
-        violin_sig_panel(seurat_obj = data,
+        violin_sig_panel(panel_df = panel_df,
                          cell_type_colname = input$cell_type_colname,
                          cell_type_name = input$cell_type_name,
                          meta_group = input$meta_group,

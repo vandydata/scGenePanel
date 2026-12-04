@@ -20,22 +20,50 @@ test_that("plot panels expose the expected plot structure", {
   )
   expect_true(inherits(umap, "patchwork"))
 
-  violin <- scGenePanel:::violin_panel(
-    seurat_data, "CellTypes", "Beta", "Age", "INS", "Dark2", groups
+  panel_df <- scGenePanel:::.panel_data(seurat_data, "INS", "Age", "CellTypes", "umap")
+  violin_sig <- scGenePanel:::violin_sig_panel(
+    panel_df, "CellTypes", "Beta", "Age", "INS", "Dark2", groups
   )
-  expect_s3_class(violin, "ggplot")
+  expect_true(inherits(violin_sig, "patchwork"))
+
+  # One violin plot per cell type, titled with the cell type
+  expect_length(violin_sig, length(unique(panel_df$cell_type)))
+  first_violin <- violin_sig[[1]]
   expect_true(any(vapply(
-    violin$layers,
+    first_violin$layers,
     function(layer) inherits(layer$geom, "GeomViolin"),
     logical(1)
   )))
-  expect_equal(violin$labels$y, "Expression of INS")
-  expect_equal(violin$labels$fill, "Age")
+  expect_equal(first_violin$labels$title, as.character(unique(panel_df$cell_type))[1])
+})
+
+test_that("violin colors are the same for a group in every cell type", {
+  panel_df <- scGenePanel:::.panel_data(seurat_data, "INS", "Age", "CellTypes", "umap")
+  groups <- as.character(unique(panel_df$group))
+
+  # Remove one group from the first cell type, so the cell types have different groups
+  first_type <- as.character(panel_df$cell_type[1])
+  panel_df <- panel_df[!(panel_df$cell_type == first_type & panel_df$group == "14y"), ]
 
   violin_sig <- scGenePanel:::violin_sig_panel(
-    seurat_data, "CellTypes", "Beta", "Age", "INS", "Dark2", groups
+    panel_df, "CellTypes", "Beta", "Age", "INS", "Dark2", groups
   )
-  expect_true(inherits(violin_sig, "patchwork"))
+
+  # Colors actually drawn for each group, per cell type
+  colors_by_group <- list()
+  for (i in seq_along(violin_sig)) {
+    built <- ggplot2::ggplot_build(violin_sig[[i]])
+    plot_groups <- levels(violin_sig[[i]]$data$group)
+    plot_fills <- unique(built$data[[1]][, c("x", "fill")])
+    for (j in seq_len(nrow(plot_fills))) {
+      group_name <- plot_groups[plot_fills$x[j]]
+      colors_by_group[[group_name]] <- c(colors_by_group[[group_name]], plot_fills$fill[j])
+    }
+  }
+
+  for (group_name in names(colors_by_group)) {
+    expect_length(unique(colors_by_group[[group_name]]), 1)
+  }
 })
 
 test_that("cell-frequency summary values and renderer agree", {

@@ -158,7 +158,7 @@ scGenePanel <- function(object,
                          )
   # Violin plots
   message("Step 2 - Violin plots")
-  violin <- violin_sig_panel(seurat_obj,
+  violin <- violin_sig_panel(panel_df,
                                cell_type_colname,
                                cell_type_name,
                                meta_group,

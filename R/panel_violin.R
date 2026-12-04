@@ -1,8 +1,10 @@
 #'
 #' This functions generates violin plots for scGenePanel
 #'
+#' One violin plot per cell type, split by the metadata group, with pairwise
+#' t-tests between the groups.
 #'
-#' @param object A Seurat object
+#' @param panel_df Per-cell data.frame returned by .panel_data()
 #' @param cell_type_colname The metadata column name that contains the cell
 #'   identity annotations
 #' @param cell_type_name The cell type identity to highlight
@@ -11,64 +13,13 @@
 #' @param col_palette Color palettes to choose for violinplot panel. Options are
 #'   "tableu" or RColorBrewer qualitative variables like "Dark2", "Paired",
 #'   "Set1", "Set2", "Set3", "Accent" etc.
+#' @param levels_idents The levels of the metadata column to split with
 #'
-#' @return ggplot2 violing plot object
-#' @importFrom stats quantile
-#' @importFrom dplyr filter mutate
-#' @importFrom magrittr %>%
-#' @importFrom methods as
+#' @return patchwork object with one violin plot per cell type
 #' @keywords internal
-#' @importFrom utils combn
-#' @importFrom stats median
 #' @noRd
 
-violin_panel <- function(seurat_obj,
-                         cell_type_colname,
-                         cell_type_name,
-                         meta_group,
-                         gene,
-                         col_palette,
-                         levels_idents
-) {
-
-  select_col <- discrete_col_palette(num_colors = length(levels_idents), palette = col_palette)
-
-  # Get the data from Seurat object
-  plot_data <- Seurat::FetchData(seurat_obj, vars = c(gene, cell_type_colname, meta_group))
-
-  # Rename columns for easier reference
-  colnames(plot_data) <- c("gene_expression", "cell_type", "meta_group")
-
-  # Create the plot from scratch
-  #this is one-way ANOVA test, a significant p-value indicates that some of the group means are different, but we don’t know which pairs of groups are different.
-  #ggpubr::stat_compare_means(method = "anova", label.y = max_value, label = "p.signif", size = 8) + # Add global p-value #currently this does not work on all plot
-  # @JP yes, b/c it's not group-aware
-
-  plot2 <- ggplot2::ggplot(plot_data, ggplot2::aes(x = cell_type,
-                                                   y = gene_expression,
-                                                   fill = meta_group)) +
-    ggplot2::geom_violin(trim = FALSE, alpha = 0.5, scale = "width",
-                         quantiles = c(0.25, 0.5, 0.75),
-                         quantile.linetype = 1) +
-    ggplot2::scale_fill_manual(values = select_col) +
-    ggplot2::theme_classic() +
-    ggplot2::theme(plot.title = ggplot2::element_text(size = 20),
-                   axis.title.x = ggplot2::element_text(size = 20, face = "bold"),
-                   axis.title.y = ggplot2::element_text(size = 20, face = "bold"),
-                   axis.text = ggplot2::element_text(size = 20, face = "bold"),
-                   axis.text.x = ggplot2::element_text(size = 20, face = "bold"),
-                   axis.text.y = ggplot2::element_text(size = 20, face = "bold"),
-                   legend.text = ggplot2::element_text(size = 16, face = "bold"),
-                   legend.title = ggplot2::element_text(size = 16, face = "bold")) +
-    ggplot2::xlab(cell_type_colname) +
-    ggplot2::ylab(paste("Expression of", gene)) +
-    ggplot2::labs(fill = meta_group)
-
-  return(plot2)
-}
-
-
-violin_sig_panel <- function(seurat_obj,
+violin_sig_panel <- function(panel_df,
                           cell_type_colname,
                           cell_type_name,
                           meta_group,
@@ -77,26 +28,41 @@ violin_sig_panel <- function(seurat_obj,
                           levels_idents
 ) {
 
+  # Order of the groups on the x axis: factor levels if the group is a factor, otherwise sorted
+  if (is.factor(panel_df$group)) {
+    group_levels <- levels(droplevels(panel_df$group))
+  } else {
+    group_levels <- sort(unique(as.character(panel_df$group)))
+  }
+
+  # One color per group, named so each group keeps the same color in every cell type
+  select_col <- discrete_col_palette(num_colors = length(levels_idents), palette = col_palette)
+  select_col <- select_col[seq_along(group_levels)]
+  names(select_col) <- group_levels
 
   # To perform stat tests within groups, we have to actually create the groups
   # and then perform the test within the group, as well as determine max value for
   # each
   loop_idents <- function(x) {
 
-    #message(x)
-    select_col <-  discrete_col_palette(num_colors = length(levels_idents), palette = col_palette)
+    # Cells of this cell type only, keeping the groups that have cells
+    plot_data <- panel_df[panel_df$cell_type == x, ]
+    plot_data$group <- factor(as.character(plot_data$group), levels = group_levels)
+    plot_data$group <- droplevels(plot_data$group)
 
-    Seurat::Idents(seurat_obj) <- cell_type_colname
-    obj_idents <- subset(seurat_obj, idents = x)
-
-    p <- scCustomize::VlnPlot_scCustom(seurat_object = obj_idents, features = gene, group.by = meta_group, pt.size = 0, colors_use = select_col)
-
-    #p$data
+    p <- ggplot2::ggplot(plot_data, ggplot2::aes(x = group, y = expr, fill = group)) +
+      ggplot2::geom_violin(scale = "width", trim = TRUE) +
+      ggplot2::scale_fill_manual(values = select_col) +
+      ggplot2::theme_classic(base_size = 14) +
+      ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5, face = "bold"),
+                     axis.text.x = ggplot2::element_text(angle = 45, hjust = 1),
+                     legend.position = "none") +
+      ggplot2::labs(title = x, x = NULL, y = NULL, fill = meta_group)
 
     # Get unique values for current object subset
-    levels_idents_subset <- as.character(unique(obj_idents@meta.data[[meta_group]]))
+    levels_idents_subset <- levels(plot_data$group)
 
-    group_expression <- split(p$data[[1]], p$data$ident)
+    group_expression <- split(plot_data$expr, plot_data$group)
     groups_with_variation <- vapply(
       group_expression,
       function(values) {
@@ -107,64 +73,26 @@ violin_sig_panel <- function(seurat_obj,
 
     # Pairwise tests require multiple groups with within-group variation.
     # Otherwise ggpubr produces undefined p-value annotations.
+    # Display ns, *, **, *** for significance (ns is hidden)
     if (length(levels_idents_subset) > 1 && all(groups_with_variation)) {
-      if(TRUE){
-        # Display ns, *, **, *** for significance
-        # {p.format}{p.signif} also workds
-        p <- p + ggpubr::geom_pwc(
-          ggplot2::aes(group = ident),
-          method = "t_test",
-          label = "{p.signif}",
-          hide.ns = TRUE,
-          na.rm = TRUE
-        )
-
-      }else{
-        # Display p-values, quite busy so disabled for now
-        p <- p + ggpubr::geom_pwc(
-          ggplot2::aes(group = ident),
-          method = "t_test",
-          label = "{p.format}",
-          hide.ns = TRUE,
-          na.rm = TRUE
-        )
-      }
+      p <- p + ggpubr::geom_pwc(
+        ggplot2::aes(group = group),
+        method = "t_test",
+        label = "{p.signif}",
+        hide.ns = TRUE,
+        na.rm = TRUE
+      )
     }
-
-
-    p[[1]]$labels$x <- ''
-    p[[1]]$labels$y <- ''
-    p[[1]]$labels$title <- x
-
 
     p
   }
 
-  cell_types <- unique(seurat_obj[[cell_type_colname]])
-  cell_types <- cell_types[[cell_type_colname]]
+  cell_types <- as.character(unique(panel_df$cell_type))
   panels <- lapply(cell_types, loop_idents)
-  #panels[[2]]
-
-  # Remove legends
-  for (i in seq_along(panels)) {
-    panels[[i]] <- panels[[i]] + ggplot2::theme(legend.position = "none")
-  }
 
   # transitioned to patchwork since cowplot wasn't aligning x-axis of each plot
   # correctly, due to different heighs of the rotated labels.
   panel_figure <- patchwork::wrap_plots(panels, ncol = length(panels)) + patchwork::plot_layout(guides = 'collect', ncol = length(panels))
-  panel_figure
-
-  if(FALSE){
-    # Assemble multiplot panel
-    panel_figure <- cowplot::plot_grid(plotlist = panels, ncol = length(cell_types))
-
-    #create common x and y labels
-    y.grob <- grid::textGrob("UMAP_2",gp=grid::gpar(fontface="bold", col="black", fontsize=15), rot=90)
-    x.grob <- grid::textGrob("UMAP_1",gp=grid::gpar(fontface="bold", col="black", fontsize=15))
-    panel_figure <- gridExtra::grid.arrange(gridExtra::arrangeGrob(panel_figure, left = y.grob, bottom = x.grob))
-    panel_figure
-  }
 
   return(panel_figure)
 }
