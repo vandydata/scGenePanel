@@ -2,15 +2,14 @@
 #' Discrete color palettes from multiple packages (varibow, Rcolorbrewer,
 #' ggtheme)
 #' @param num_colors Number of colors to be generated.
-#' @param hex_cols hex code of the colors to be selected for violin plot
 #' @param palette Options are "Tableau" or RColorBrewer qualitative variables
 #' like "Dark2","Paired","Set1","Set2", "Set3", "Accent" etc.
 #' if empty, the function will use based on the entered n.
 #' @return A color palette for plotting violin plot
+#' @keywords internal
+#' @noRd
 
-#select_col <-  discrete_col_palette(num_colors = 5, palette = "Dark2", hex_cols = FALSE)
-
-discrete_col_palette <- function(num_colors, hex_cols = NULL,  palette = NULL) {
+discrete_col_palette <- function(num_colors, palette = NULL) {
 
   pal <- ggthemes::tableau_color_pal("Tableau 20")
 
@@ -49,13 +48,6 @@ discrete_col_palette <- function(num_colors, hex_cols = NULL,  palette = NULL) {
     warning("Not enough colors in specified palette. Choose another or enter NULL (default to ggsci UCSCB Genome Browser palette).")
   }
 
-  if (is.null(x = palette) && !is.null(x = hex_cols)) {
-
-    selected_palette <- hex_cols
-    if (num_colors > length(selected_palette)) {
-      warning("Not enough colors in specified hex_cols.")
-    }
-  }
   selected_palette
 
 }

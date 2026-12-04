@@ -71,10 +71,13 @@ cellfreq_panel <- function(panel_df,
     domain = range(expression_quantiles)
   )
 
-  flextable::set_flextable_defaults(
+  # Table colors for this table only: the user's flextable defaults are restored when the function exits
+  old_flextable_defaults <- flextable::set_flextable_defaults(
     font.color = "#000000",
     border.color = "#cccccc"
   )
+  on.exit(do.call(flextable::set_flextable_defaults, old_flextable_defaults), add = TRUE)
+
   ft <- flextable::flextable(combined_cc_table)
   ft <- flextable::add_header_row(
     ft,

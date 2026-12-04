@@ -114,3 +114,13 @@ test_that("UMAP panels share one color scale and follow group_order", {
     expect_true(all(is.na(first_panel_data$expr[seq_len(n_na)])))
   }
 })
+
+test_that("the cell-frequency table does not change the user's flextable defaults", {
+  panel_df <- suppressMessages(scGenePanel:::.panel_data(sce_data, "INS", "Age", "CellTypes", "umap"))
+
+  defaults_before <- flextable::get_flextable_defaults()
+  table_grob <- scGenePanel:::cellfreq_panel(panel_df, "Beta", "Age", "INS")
+  defaults_after <- flextable::get_flextable_defaults()
+
+  expect_equal(defaults_after, defaults_before)
+})
