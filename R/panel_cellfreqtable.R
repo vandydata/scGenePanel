@@ -99,24 +99,26 @@ cellfreq_panel <- function(panel_df,
     i = 2,
     j = 2:4,
     value = flextable::as_paragraph(c(
-      "n_cells - Number of cells in group",
-      "n_expressing (>0.25) - Number of cells with expression value above 0.25",
-      "% expressed = (n_expressing / n_cells) * 100"
+      "cells in group",
+      "cells with expression above 0.25",
+      "n_expressing / n_cells * 100"
     )),
     ref_symbols = c("a", "b", "c"),
     part = "header",
-    inline = FALSE
+    inline = TRUE,
+    sep = "    "
   )
   ft <- flextable::footnote(
     ft,
     i = 1,
     j = 5,
     value = flextable::as_paragraph(
-      "Gene expression values per quantile for assessing distribution within each group."
+      "expression quantiles within each group"
     ),
     ref_symbols = "d",
     part = "header",
-    inline = FALSE
+    inline = TRUE,
+    sep = "    "
   )
   ft <- flextable::bg(
     ft,
@@ -126,7 +128,8 @@ cellfreq_panel <- function(panel_df,
   )
   ft <- flextable::fontsize(ft, size = 20, part = "header")
   ft <- flextable::fontsize(ft, size = 18, part = "body")
-  ft <- flextable::fontsize(ft, size = 18, part = "footer")
+  # Short footnotes on one line, smaller than the table text
+  ft <- flextable::fontsize(ft, size = 14, part = "footer")
 
   flextable::gen_grob(ft)
 }

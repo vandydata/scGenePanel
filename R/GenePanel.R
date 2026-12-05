@@ -311,7 +311,8 @@ scGenePanel <- function(object,
   caption_lines <- c(strwrap(caption_a, width = 120),
                      strwrap(caption_b, width = 120),
                      strwrap(caption_c, width = 120))
-  caption <- paste(caption_lines, collapse = "\n")
+  # An empty first line gives some space between the table and the caption
+  caption <- paste(c("", caption_lines), collapse = "\n")
 
   figure <- ggpubr::annotate_figure(
     figure,

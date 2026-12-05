@@ -77,10 +77,10 @@ umap_panel <- function(panel_df,
       ggplot2::theme_classic(base_size = 14) +
       ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5, face = "bold"),
                      aspect.ratio = 1,
-                     legend.key.height = ggplot2::unit(0.8, "lines"),
-                     legend.key.width = ggplot2::unit(0.5, "lines"),
-                     legend.title = ggplot2::element_text(size = 11),
-                     legend.text = ggplot2::element_text(size = 9)) +
+                     legend.key.height = ggplot2::unit(1.5, "lines"),
+                     legend.key.width = ggplot2::unit(0.8, "lines"),
+                     legend.title = ggplot2::element_text(size = 12),
+                     legend.text = ggplot2::element_text(size = 10)) +
       ggplot2::labs(title = x, x = x_label, y = y_label, colour = "Expression") +
       # No legend for the ellipse: it is always the one highlighted cell type, explained in the figure caption
       ggplot2::guides(fill = "none")
