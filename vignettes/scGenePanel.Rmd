@@ -117,7 +117,7 @@ table(sce$Age)
 
 `scGenePanel()` builds the multi-panel visual for one gene (`gene`), split by a metadata column (`meta_group`), highlighting one cell type (`cell_type_name`) from the cell type column (`cell_type_colname`). It returns the plot:
 
-```{r create-gene-panel, fig.width = 24, fig.height = 14, out.width = "100%"}
+```{r create-gene-panel, fig.width = 12, fig.height = 12, out.width = "100%"}
 panel <- scGenePanel(
   object = sce,
   gene = "INS",
@@ -132,11 +132,11 @@ panel
 
 ## Reading the panel
 
-The figure has three rows. All expression values are log-normalized (see [Load data]).
+The figure has three rows, labelled A, B and C. A caption at the bottom of the figure gives a short version of the explanation below, so it stays with saved PNG or PDF files. All expression values are log-normalized (see [Load data]).
 
-**UMAP (top row).** One UMAP per value of `meta_group`, here one per donor age, in the order given by `group_order`. Each point is a cell, colored by the expression of the gene. Cells without expression are light gray, and expressing cells are drawn on top so they are not hidden. All UMAPs use the same axes and the same color scale (from 0 to the highest expression value), so positions and colors can be compared between panels. The ellipse marks the cells of the highlighted cell type (`cell_type_name`).
+**A. UMAP by group.** One UMAP per value of `meta_group`, here one per donor age, in the order given by `group_order`. Each point is a cell, colored by the expression of the gene. Cells without expression are light gray, and expressing cells are drawn on top so they are not hidden. All UMAPs use the same axes and the same color scale (from 0 to the highest expression value), so positions and colors can be compared between panels. The outline (ellipse) marks the cells of the highlighted cell type (`cell_type_name`).
 
-**Violin plots (middle row).** One violin plot per cell type, showing the distribution of the expression of the gene in each group. Groups keep the same color in every cell type. The brackets compare pairs of groups within a cell type, using a two-sample Welch t-test (`ggpubr::geom_pwc()` with `method = "t_test"`). The p-values are adjusted for the number of comparisons within each cell type (Holm method), and the stars show the adjusted p-value:
+**B. Expression per cell type.** One violin plot per cell type, showing the distribution of the expression of the gene in each group. Groups keep the same color in every cell type. The brackets compare pairs of groups within a cell type, using a two-sample Welch t-test (`ggpubr::geom_pwc()` with `method = "t_test"`). The p-values are adjusted for the number of comparisons within each cell type (Holm method), and the stars show the adjusted p-value:
 
 | Label  | p-value      |
 |--------|--------------|
@@ -147,7 +147,7 @@ The figure has three rows. All expression values are log-normalized (see [Load d
 
 Non-significant comparisons (adjusted p ≥ 0.05) are not shown. Tests are only done when a cell type has at least two groups and the expression varies within every group. With many cells, small differences can be highly significant, so the stars are best read together with the shape of the violins.
 
-**Table (bottom row).** Summary for the highlighted cell type only, one row per group:
+**C. Highlighted cell type.** A table for the highlighted cell type only, one row per group:
 
 -   `n_cells` - number of cells of the highlighted cell type in the group
 -   `n_expressing (>0.25)` - number of those cells with a log-normalized expression value above 0.25. This cutoff separates cells with clear expression from cells with zero or near-zero values
@@ -169,17 +169,17 @@ scGenePanel(
 )
 ```
 
-Or save the returned plot yourself, with the size and format you want:
+Or save the returned plot yourself, with the size and format you want. `scGenePanel()` prints a suggested size, based on the number of panels side by side (here 12 x 12 inches; up to 24 inches wide when there are many groups or cell types):
 
 ```{r save-ggsave, eval = FALSE}
-ggplot2::ggsave("INS_Beta_Age.png", panel, width = 24, height = 14, dpi = 300, bg = "white")
+ggplot2::ggsave("INS_Beta_Age.png", panel, width = 12, height = 12, dpi = 300, bg = "white")
 ```
 
 ## Seurat objects
 
 Seurat objects work the same way. They are read with the `SeuratObject` package, which needs to be installed for Seurat input. Here, glucagon (`GCG`) in alpha cells, split by donor sex:
 
-```{r seurat-example, eval = requireNamespace("SeuratObject", quietly = TRUE), fig.width = 24, fig.height = 14, out.width = "100%"}
+```{r seurat-example, eval = requireNamespace("SeuratObject", quietly = TRUE), fig.width = 24, fig.height = 15, out.width = "100%"}
 seurat_object <- readRDS(system.file("extdata", "human_panc_islets.Rds", package = "scGenePanel"))
 
 scGenePanel(

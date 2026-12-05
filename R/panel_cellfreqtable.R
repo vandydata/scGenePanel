@@ -105,7 +105,7 @@ cellfreq_panel <- function(panel_df,
     )),
     ref_symbols = c("a", "b", "c"),
     part = "header",
-    inline = TRUE
+    inline = FALSE
   )
   ft <- flextable::footnote(
     ft,
@@ -116,7 +116,7 @@ cellfreq_panel <- function(panel_df,
     ),
     ref_symbols = "d",
     part = "header",
-    inline = TRUE
+    inline = FALSE
   )
   ft <- flextable::bg(
     ft,

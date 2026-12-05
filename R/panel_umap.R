@@ -40,11 +40,11 @@ umap_panel <- function(panel_df,
   }
 
   # Same axis limits in every group panel, from all cells, so the clusters are in the same place in every panel.
-  # 10% extra space on each side so the ellipse around the highlighted cell type is not cut off.
+  # 15% extra space on each side so the ellipse around the highlighted cell type is not cut off.
   x_range <- range(panel_df$dim1)
   y_range <- range(panel_df$dim2)
-  x_margin <- (x_range[2] - x_range[1]) * 0.1
-  y_margin <- (y_range[2] - y_range[1]) * 0.1
+  x_margin <- (x_range[2] - x_range[1]) * 0.15
+  y_margin <- (y_range[2] - y_range[1]) * 0.15
   x_limits <- c(x_range[1] - x_margin, x_range[2] + x_margin)
   y_limits <- c(y_range[1] - y_margin, y_range[2] + y_margin)
 
@@ -76,10 +76,14 @@ umap_panel <- function(panel_df,
       ggplot2::coord_cartesian(xlim = x_limits, ylim = y_limits) +
       ggplot2::theme_classic(base_size = 14) +
       ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5, face = "bold"),
-                     aspect.ratio = 1) +
-      ggplot2::labs(title = x, x = x_label, y = y_label, colour = "Expression", fill = "Cell type") +
-      ggplot2::guides(fill = ggplot2::guide_legend(order = 1),
-                      colour = ggplot2::guide_colourbar(order = 2))
+                     aspect.ratio = 1,
+                     legend.key.height = ggplot2::unit(0.8, "lines"),
+                     legend.key.width = ggplot2::unit(0.5, "lines"),
+                     legend.title = ggplot2::element_text(size = 11),
+                     legend.text = ggplot2::element_text(size = 9)) +
+      ggplot2::labs(title = x, x = x_label, y = y_label, colour = "Expression") +
+      # No legend for the ellipse: it is always the one highlighted cell type, explained in the figure caption
+      ggplot2::guides(fill = "none")
 
     plot1
   }

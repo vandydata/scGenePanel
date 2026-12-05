@@ -157,3 +157,61 @@ test_that("UMAP panels share the same axis limits", {
   expect_lt(x_limits[[1]][1], min(panel_df$dim1))
   expect_gt(x_limits[[1]][2], max(panel_df$dim1))
 })
+
+test_that("UMAP has a colour legend for expression and no cell type legend", {
+  panel_df <- suppressMessages(scGenePanel:::.panel_data(sce_data, "INS", "Age", "CellTypes", "umap"))
+  groups <- as.character(unique(panel_df$group))
+  umap <- scGenePanel:::umap_panel(panel_df, "CellTypes", "Beta", "Age", "INS", "umap", groups)
+
+  # The last panel keeps the legend
+  last_panel <- umap[[length(umap)]][[1]]
+  expect_null(ggplot2::get_guide_data(last_panel, "fill"))
+  expect_false(is.null(ggplot2::get_guide_data(last_panel, "colour")))
+})
+
+test_that("significance brackets use the tighter spacing", {
+  panel_df <- suppressMessages(scGenePanel:::.panel_data(sce_data, "INS", "Age", "CellTypes", "umap"))
+  groups <- as.character(unique(panel_df$group))
+  violin_sig <- scGenePanel:::violin_sig_panel(panel_df, "CellTypes", "Beta", "Age", "INS", "Dark2", groups)
+
+  found_brackets <- FALSE
+  for (i in seq_along(violin_sig)) {
+    for (layer in violin_sig[[i]]$layers) {
+      if (!is.null(layer$stat_params$step.increase)) {
+        found_brackets <- TRUE
+        expect_equal(layer$stat_params$step.increase, 0.07)
+        expect_equal(layer$stat_params$bracket.nudge.y, 0.02)
+        expect_equal(layer$stat_params$tip.length, 0.01)
+      }
+    }
+  }
+  expect_true(found_brackets)
+})
+
+test_that("the full figure is assembled with row labels and a caption", {
+  panel_df <- suppressMessages(scGenePanel:::.panel_data(sce_data, "INS", "Age", "CellTypes", "umap"))
+  groups <- as.character(unique(panel_df$group))
+  umap <- scGenePanel:::umap_panel(panel_df, "CellTypes", "Beta", "Age", "INS", "umap", groups)
+  violin <- scGenePanel:::violin_sig_panel(panel_df, "CellTypes", "Beta", "Age", "INS", "Dark2", groups)
+  table_grob <- scGenePanel:::cellfreq_panel(panel_df, "Beta", "Age", "INS")
+
+  figure <- scGenePanel:::.assemble_panel(umap, violin, table_grob,
+                                          gene = "INS", cell_type_name = "Beta", meta_group = "Age")
+  expect_s3_class(figure, "ggplot")
+
+  # The figure can be drawn
+  output_file <- tempfile(fileext = ".png")
+  ggplot2::ggsave(output_file, figure, width = 12, height = 7, dpi = 30)
+  expect_true(file.exists(output_file))
+})
+
+test_that("figure size depends on the number of panels side by side", {
+  # Few panels: minimum width
+  expect_equal(scGenePanel:::.panel_size(n_groups = 3, n_cell_types = 3), list(width = 12, height = 12))
+
+  # Many panels: maximum width
+  expect_equal(scGenePanel:::.panel_size(n_groups = 5, n_cell_types = 9), list(width = 24, height = 15))
+
+  # In between: about 2.5 inches per panel, from the widest row
+  expect_equal(scGenePanel:::.panel_size(n_groups = 2, n_cell_types = 6), list(width = 17, height = 13.25))
+})

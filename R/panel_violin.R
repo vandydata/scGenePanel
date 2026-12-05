@@ -81,7 +81,11 @@ violin_sig_panel <- function(panel_df,
         p.adjust.method = "holm",
         label = "{p.adj.signif}",
         hide.ns = TRUE,
-        na.rm = TRUE
+        na.rm = TRUE,
+        # Brackets closer together and closer to the violins than the ggpubr defaults (0.12, 0.05, 0.03)
+        step.increase = 0.07,
+        bracket.nudge.y = 0.02,
+        tip.length = 0.01
       )
     }
 
