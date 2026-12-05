@@ -15,7 +15,7 @@ Authors@R: c(
         role = c("aut", "cre"),
         comment = c(ORCID = "0000-0002-0312-2391"))
     )
-License: AGPL-3 + file LICENSE
+License: AGPL-3
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Description: scGenePanel creates coordinated, gene-centric multi-panel
@@ -25,15 +25,13 @@ Description: scGenePanel creates coordinated, gene-centric multi-panel
     and expression summaries in a single figure. An accompanying Shiny
     application supports interactive exploration using the same workflow.
 Depends:
-    R (>= 4.0.0)
+    R (>= 4.6.0)
 Imports:
     methods,
     Matrix,
     stats,
     SingleCellExperiment,
     SummarizedExperiment,
-    dplyr,
-    magrittr,
     ggplot2,
     ggpubr,
     ggforce,

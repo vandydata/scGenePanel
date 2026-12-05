@@ -31,9 +31,6 @@
 #' plots, violin plots, and cell frequency statistics for the specified gene
 #' and cell type
 #' @importFrom stats quantile
-#' @importFrom dplyr filter mutate
-#' @importFrom magrittr %>%
-#' @importFrom methods as
 #' @examples
 #' # Load example pancreatic islet data from package
 #' example_file <- system.file(

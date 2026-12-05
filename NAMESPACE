@@ -3,10 +3,6 @@
 export(scGenePanel)
 export(scGenePanelShiny)
 import(shiny)
-importFrom(dplyr,
-  filter,
-  mutate
-)
 importFrom(ggplot2,
   annotate,
   annotation_custom,
@@ -24,9 +20,7 @@ importFrom(ggpubr,
   rremove,
   text_grob
 )
-importFrom(magrittr,"%>%")
 importFrom(methods,
-  as,
   is,
   slotNames
 )
