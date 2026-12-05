@@ -73,12 +73,13 @@ violin_sig_panel <- function(panel_df,
 
     # Pairwise tests require multiple groups with within-group variation.
     # Otherwise ggpubr produces undefined p-value annotations.
-    # Display ns, *, **, *** for significance (ns is hidden)
+    # Display *, **, ***, **** for the Holm-adjusted p-values of the comparisons in this cell type (ns is hidden)
     if (length(levels_idents_subset) > 1 && all(groups_with_variation)) {
       p <- p + ggpubr::geom_pwc(
         ggplot2::aes(group = group),
         method = "t_test",
-        label = "{p.signif}",
+        p.adjust.method = "holm",
+        label = "{p.adj.signif}",
         hide.ns = TRUE,
         na.rm = TRUE
       )

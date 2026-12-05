@@ -124,3 +124,36 @@ test_that("the cell-frequency table does not change the user's flextable default
 
   expect_equal(defaults_after, defaults_before)
 })
+
+test_that("violin stars use the Holm-adjusted p-values", {
+  panel_df <- suppressMessages(scGenePanel:::.panel_data(sce_data, "INS", "Age", "CellTypes", "umap"))
+  groups <- as.character(unique(panel_df$group))
+  violin_sig <- scGenePanel:::violin_sig_panel(
+    panel_df, "CellTypes", "Beta", "Age", "INS", "Dark2", groups
+  )
+
+  for (i in seq_along(violin_sig)) {
+    built <- ggplot2::ggplot_build(violin_sig[[i]])
+    if (length(built$data) >= 2 && "p.adj.signif" %in% names(built$data[[2]])) {
+      pwc_data <- built$data[[2]]
+      expect_equal(pwc_data$label, pwc_data$p.adj.signif)
+    }
+  }
+})
+
+test_that("UMAP panels share the same axis limits", {
+  panel_df <- suppressMessages(scGenePanel:::.panel_data(sce_data, "INS", "Age", "CellTypes", "umap"))
+  groups <- as.character(unique(panel_df$group))
+  umap <- scGenePanel:::umap_panel(panel_df, "CellTypes", "Beta", "Age", "INS", "umap", groups)
+
+  x_limits <- lapply(seq_along(umap), function(i) umap[[i]][[1]]$coordinates$limits$x)
+  y_limits <- lapply(seq_along(umap), function(i) umap[[i]][[1]]$coordinates$limits$y)
+  for (i in seq_along(umap)) {
+    expect_equal(x_limits[[i]], x_limits[[1]])
+    expect_equal(y_limits[[i]], y_limits[[1]])
+  }
+
+  # The limits include every cell, with some extra space
+  expect_lt(x_limits[[1]][1], min(panel_df$dim1))
+  expect_gt(x_limits[[1]][2], max(panel_df$dim1))
+})

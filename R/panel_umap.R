@@ -39,6 +39,15 @@ umap_panel <- function(panel_df,
     color_limits <- NULL
   }
 
+  # Same axis limits in every group panel, from all cells, so the clusters are in the same place in every panel.
+  # 10% extra space on each side so the ellipse around the highlighted cell type is not cut off.
+  x_range <- range(panel_df$dim1)
+  y_range <- range(panel_df$dim2)
+  x_margin <- (x_range[2] - x_range[1]) * 0.1
+  y_margin <- (y_range[2] - y_range[1]) * 0.1
+  x_limits <- c(x_range[1] - x_margin, x_range[2] + x_margin)
+  y_limits <- c(y_range[1] - y_margin, y_range[2] + y_margin)
+
   # Axis labels, e.g. UMAP_1 and UMAP_2
   x_label <- paste0(toupper(dim_red), "_1")
   y_label <- paste0(toupper(dim_red), "_2")
@@ -64,6 +73,7 @@ umap_panel <- function(panel_df,
                                  alpha = 0.1) +
       ggplot2::scale_colour_viridis_c(option = "plasma", direction = -1,
                                       limits = color_limits, na.value = "lightgray") +
+      ggplot2::coord_cartesian(xlim = x_limits, ylim = y_limits) +
       ggplot2::theme_classic(base_size = 14) +
       ggplot2::theme(plot.title = ggplot2::element_text(hjust = 0.5, face = "bold"),
                      aspect.ratio = 1) +
