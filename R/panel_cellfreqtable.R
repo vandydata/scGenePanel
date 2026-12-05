@@ -100,7 +100,7 @@ cellfreq_panel <- function(panel_df,
     j = 2:4,
     value = flextable::as_paragraph(c(
       "n_cells - Number of cells in group",
-      "n_expressing (>0.25%) - Number of cells with expression value at least 0.25",
+      "n_expressing (>0.25) - Number of cells with expression value above 0.25",
       "% expressed = (n_expressing / n_cells) * 100"
     )),
     ref_symbols = c("a", "b", "c"),

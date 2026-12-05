@@ -7,10 +7,10 @@
 scGenePanelShiny(object = NULL)
 }
 \arguments{
-\item{object}{A Seurat or SingleCellExperiment object. If NULL, loads example data}
+\item{object}{A SingleCellExperiment or Seurat object. If NULL, loads the example data}
 }
 \value{
-Invisibly returns NULL. Function is called for its side effect of launching the Shiny application.
+A Shiny app object. At the console, the app opens in the browser.
 }
 \description{
 \code{scGenePanelShiny} launches a Shiny web application for interactive
@@ -23,15 +23,15 @@ if (interactive()){
   scGenePanelShiny()
 }
 
-# Example 2: Launch with seurat object
-data <- readRDS(system.file("extdata", "human_panc_islets.Rds", package = "scGenePanel"))
+# Example 2: Launch with SCE object
+data <- readRDS(system.file("extdata", "sce_object.Rds", package = "scGenePanel"))
 if (interactive()){
   scGenePanelShiny(data)
 }
 
-# Example 3: Launch with SCE object
-data <- readRDS(system.file("extdata", "sce_object.Rds", package = "scGenePanel"))
-if (interactive()){
+# Example 3: Launch with Seurat object (needs the SeuratObject package)
+if (interactive() && requireNamespace("SeuratObject", quietly = TRUE)){
+  data <- readRDS(system.file("extdata", "human_panc_islets.Rds", package = "scGenePanel"))
   scGenePanelShiny(data)
 }
 

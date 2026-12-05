@@ -28,7 +28,9 @@ knitr::opts_chunk$set(
 
 ```
 
-Source: `vignettes/scGenePanel.Rmd`
+```{r logo, echo = FALSE, out.width = "150px", fig.align = "right"}
+knitr::include_graphics(system.file("www", "logo.svg", package = "scGenePanel"))
+```
 
 # Introduction
 
@@ -37,9 +39,10 @@ scGenePanel is an R package designed to visualize single-cell RNA-seq gene expre
 ## Why scGenePanel in Bioconductor?
 
 Single-cell workflows commonly use either Seurat objects or Bioconductor's
-`SingleCellExperiment` class. scGenePanel accepts both, allowing the same
-gene-centred visualization workflow to be used alongside established
-Bioconductor infrastructure and across analysis pipelines. Rather than
+`SingleCellExperiment` class. scGenePanel works directly on
+`SingleCellExperiment` objects, using `colData()`, `reducedDim()` and
+`logcounts()`, and also accepts Seurat objects (read with the lightweight
+`SeuratObject` package, which is only needed for Seurat input). Rather than
 replacing general-purpose analysis or plotting tools, it assembles a recurring
 exploratory task into one coordinated output: group-stratified embeddings,
 expression distributions, and cell-frequency/expression summaries for a chosen
@@ -50,87 +53,146 @@ reuse in scripts while retaining an interactive Shiny interface for exploration.
 
 -   A multi-panel plot that contains:
     -   UMAP : Visualize cluster of cells, split by cell identity of interest and highlight cell type of interest
-    -   Violin plot : Visualize gene expression counts, colored by cell identity of interest, split by cell type of interest and significance test computed on cell identity of interest
-    -   Tabular plot : Quantify cell counts, cell counts \>0.25, % expressed and quantiles of gene expression counts per cell identity of interest
--   Accepts two commonly used input data object (Seurat, SingleCellExperiment)
+    -   Violin plot : Visualize gene expression, colored by cell identity of interest, split by cell type of interest and significance test computed on cell identity of interest
+    -   Tabular plot : Quantify cell counts, cell counts \>0.25, % expressed and quantiles of gene expression per cell identity of interest
+-   Accepts two commonly used input data object (SingleCellExperiment, Seurat)
 -   "Tableau" or "RColorBrewer" discrete qualitative color palettes options available
 -   Order of cell identity of interest can be changed via group_order parameter
 -   Shiny version to explore gene expression data interactively
 
 ## Installation
 
-From Github repository
-```r
-library(devtools)
-install_github("vandydata/scGenePanel")
-```
-
-From local source (Git clone)
-```r
-install.packages("/path/to/scGenePanel", repos = NULL, type = "source")
-#with dependencies
-install.packages("scGenePanel", repos = NULL, type = "source", dependencies = TRUE)
+```{r install, eval = FALSE}
+if (!requireNamespace("BiocManager", quietly = TRUE)) {
+  install.packages("BiocManager")
+}
+BiocManager::install("scGenePanel")
 ```
 
 ## Data included in this package
 
-The package comes with two test datasets: Seurat and SingleCellExperiment objects. For this vignette, a Seurat dataset - `human_panc_islets.Rds` - is included in this package. This Seurat object contains single cell RNAseq data of human pancreatic islets from five healthy donors published in [Shrestha et al., JCI Insight (2021)](https://insight.jci.org/articles/view/151621) that has been <u>downsampled to 500 cells</u>. The complete dataset is available in [zenodo](https://zenodo.org/record/7626110). Also included in this package is a SCE dataset - `sce_object.Rds`.
+The package comes with the same example data in two formats: a `SingleCellExperiment` object (`sce_object.Rds`) and a Seurat object (`human_panc_islets.Rds`). They contain single cell RNAseq data of human pancreatic islets from five healthy donors published in [Shrestha et al., JCI Insight (2021)](https://insight.jci.org/articles/view/151621) that has been <u>downsampled to 500 cells</u>. The complete dataset is available in [zenodo](https://zenodo.org/record/7626110). See `inst/extdata/README.md` for details.
 
 Key annotations included in the metadata are:
 
 -   `CellTypes` - cell types annotations
 -   `Age` - donor age
+-   `Sex` - donor sex
+
+# Create a multi-panel plot
 
 ## Load data
 
-scGenePanel works with Seurat and SingleCellExperiment objects as the main input data. To load test data:
+scGenePanel works with SingleCellExperiment and Seurat objects as the main input data. To load the example `SingleCellExperiment`:
 
-```{r load-example-objects}
-seurat_object <- readRDS(system.file("extdata", "human_panc_islets.Rds", package="scGenePanel"))
-sce_object <- readRDS(system.file("extdata", "sce_object.Rds", package="scGenePanel"))
+```{r load-example-sce}
+library(scGenePanel)
+library(SingleCellExperiment)
+
+sce_object <- readRDS(system.file("extdata", "sce_object.Rds", package = "scGenePanel"))
+sce_object
 ```
 
-Alternatively, you can use your own Seurat or SingleCellExperiment object.
+Alternatively, you can use your own SingleCellExperiment or Seurat object.
 
-## Create a multi-panel plot
+The example object only has a `counts` assay. When there is no `logcounts` assay, scGenePanel log-normalizes the counts itself, the same way as Seurat's `LogNormalize` (counts divided by the total counts of the cell, multiplied by 10,000, then `log1p`). If your object already has `logcounts` (for example from `scuttle::logNormCounts()`), those values are used.
 
-```{r prepare-seurat-example}
-library(SeuratObject)
+## Select cells
 
-# Load the Seurat object
-data <- readRDS(system.file("extdata", "human_panc_islets.Rds", package="scGenePanel"))
+Here we keep three cell types and three donor ages, using standard `SingleCellExperiment` subsetting:
 
-# Set the cell identity metadata
-Idents(data) <- "CellTypes"
-
-# Filter the dataset to include only specific cell identities and age of interest
-data <- subset(x = data, idents = c("Alpha", "Beta", "Delta"))
-data <- subset(x = data, subset = Age %in% c("14y", "39y", "66y"))
+```{r subset-sce}
+keep_cells <- sce_object$CellTypes %in% c("Alpha", "Beta", "Delta") &
+  sce_object$Age %in% c("14y", "39y", "66y")
+sce <- sce_object[, keep_cells]
 
 # Cell type distribution
-table(data$CellTypes)
+table(sce$CellTypes)
 
 # Age distribution
-table(data$Age)
+table(sce$Age)
 ```
 
-`scGenePanel()` loads the multi-panel visual for the gene of interest among the cell identity of interest entered by parameter `meta_group` and cell type of interest entered by parameter `cell_type_name`.
+## Run scGenePanel
 
-```{r create-gene-panel, fig.show='hide'}
-library(scGenePanel)
+`scGenePanel()` builds the multi-panel visual for one gene (`gene`), split by a metadata column (`meta_group`), highlighting one cell type (`cell_type_name`) from the cell type column (`cell_type_colname`). It returns the plot:
+
+```{r create-gene-panel, fig.width = 24, fig.height = 14, out.width = "100%"}
+panel <- scGenePanel(
+  object = sce,
+  gene = "INS",
+  meta_group = "Age",
+  cell_type_name = "Beta",
+  cell_type_colname = "CellTypes",
+  col_palette = "Tableau",
+  group_order = c("14y", "39y", "66y")
+)
+panel
+```
+
+## Reading the panel
+
+The figure has three rows. All expression values are log-normalized (see [Load data]).
+
+**UMAP (top row).** One UMAP per value of `meta_group`, here one per donor age, in the order given by `group_order`. Each point is a cell, colored by the expression of the gene. Cells without expression are light gray, and expressing cells are drawn on top so they are not hidden. All UMAPs use the same axes and the same color scale (from 0 to the highest expression value), so positions and colors can be compared between panels. The ellipse marks the cells of the highlighted cell type (`cell_type_name`).
+
+**Violin plots (middle row).** One violin plot per cell type, showing the distribution of the expression of the gene in each group. Groups keep the same color in every cell type. The brackets compare pairs of groups within a cell type, using a two-sample Welch t-test (`ggpubr::geom_pwc()` with `method = "t_test"`). The p-values are adjusted for the number of comparisons within each cell type (Holm method), and the stars show the adjusted p-value:
+
+| Label  | p-value      |
+|--------|--------------|
+| `*`    | < 0.05       |
+| `**`   | < 0.01       |
+| `***`  | < 0.001      |
+| `****` | < 0.0001     |
+
+Non-significant comparisons (adjusted p ≥ 0.05) are not shown. Tests are only done when a cell type has at least two groups and the expression varies within every group. With many cells, small differences can be highly significant, so the stars are best read together with the shape of the violins.
+
+**Table (bottom row).** Summary for the highlighted cell type only, one row per group:
+
+-   `n_cells` - number of cells of the highlighted cell type in the group
+-   `n_expressing (>0.25)` - number of those cells with a log-normalized expression value above 0.25. This cutoff separates cells with clear expression from cells with zero or near-zero values
+-   `% expressed` - `n_expressing / n_cells * 100`
+-   `25%`, `50%`, `75%`, `100%` - quantiles of the expression values of all cells in the group (including cells without expression), colored from yellow (low) to red (high)
+
+## Save the figure
+
+By default `scGenePanel()` does not write any file. To save a PNG and a PDF, give an output directory:
+
+```{r save-output-dir, eval = FALSE}
+scGenePanel(
+  object = sce,
+  gene = "INS",
+  meta_group = "Age",
+  cell_type_name = "Beta",
+  cell_type_colname = "CellTypes",
+  output_dir = "my_figures"
+)
+```
+
+Or save the returned plot yourself, with the size and format you want:
+
+```{r save-ggsave, eval = FALSE}
+ggplot2::ggsave("INS_Beta_Age.png", panel, width = 24, height = 14, dpi = 300, bg = "white")
+```
+
+## Seurat objects
+
+Seurat objects work the same way. They are read with the `SeuratObject` package, which needs to be installed for Seurat input. Here, glucagon (`GCG`) in alpha cells, split by donor sex:
+
+```{r seurat-example, eval = requireNamespace("SeuratObject", quietly = TRUE), fig.width = 24, fig.height = 14, out.width = "100%"}
+seurat_object <- readRDS(system.file("extdata", "human_panc_islets.Rds", package = "scGenePanel"))
 
 scGenePanel(
-    object = data,
-    gene = "INS",
-    meta_group = "Age",
-    cell_type_name = "Beta",
-    cell_type_colname = "CellTypes",
-    col_palette = "Tableau",
-    group_order = NULL,
-    output_dir = tempdir()
-  )
+  object = seurat_object,
+  gene = "GCG",
+  meta_group = "Sex",
+  cell_type_name = "Alpha",
+  cell_type_colname = "CellTypes",
+  col_palette = "Set2"
+)
 ```
-![Figure 1. Example output from scGenePanel](example-output.png){width=800px}
+
+# Interactive exploration with Shiny
 
 `scGenePanelShiny()` launches a Shiny app, allowing for interactive exploration of the gene expression data. In this case, you only need to provide the data object, the parameters will be set interactively in the app.
 
@@ -140,13 +202,11 @@ scGenePanel(
 * You can save both PNG and PDF versions of the plots
 
 ```{r launch-shiny-interactively}
-library(scGenePanel)
-
 if (interactive()) {
-  scGenePanelShiny(object = data)
+  scGenePanelShiny(object = sce)
 }
 ```
-![Figure 2. Shiny app](example-output-shiny.png){width=800px}
+![The scGenePanel Shiny app](example-output-shiny.png){width=800px}
 
 
 # Session information

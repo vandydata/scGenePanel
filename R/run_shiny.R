@@ -5,23 +5,23 @@
 #' exploration of single-cell gene expression data with dynamic parameter
 #' selection.
 #'
-#' @param object A Seurat or SingleCellExperiment object. If NULL, loads example data
-#' @return Invisibly returns NULL. Function is called for its side effect of launching the Shiny application.
+#' @param object A SingleCellExperiment or Seurat object. If NULL, loads the example data
+#' @return A Shiny app object. At the console, the app opens in the browser.
 #' @examples
 #' # Example 1: Launch with example data
 #' if (interactive()){
 #'   scGenePanelShiny()
 #' }
 #'
-#' # Example 2: Launch with seurat object
-#' data <- readRDS(system.file("extdata", "human_panc_islets.Rds", package = "scGenePanel"))
+#' # Example 2: Launch with SCE object
+#' data <- readRDS(system.file("extdata", "sce_object.Rds", package = "scGenePanel"))
 #' if (interactive()){
 #'   scGenePanelShiny(data)
 #' }
 #'
-#' # Example 3: Launch with SCE object
-#' data <- readRDS(system.file("extdata", "sce_object.Rds", package = "scGenePanel"))
-#' if (interactive()){
+#' # Example 3: Launch with Seurat object (needs the SeuratObject package)
+#' if (interactive() && requireNamespace("SeuratObject", quietly = TRUE)){
+#'   data <- readRDS(system.file("extdata", "human_panc_islets.Rds", package = "scGenePanel"))
 #'   scGenePanelShiny(data)
 #' }
 #'

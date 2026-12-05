@@ -59,16 +59,16 @@ along with tabular cell counts, ratios and expression values per sample
 group, in one visual
 }
 \examples{
-# Load example pancreatic islet data from package
+# Load example pancreatic islet data (SingleCellExperiment) from package
 example_file <- system.file(
   "extdata",
-  "human_panc_islets.Rds",
+  "sce_object.Rds",
   package = "scGenePanel")
-human_panc_islets <- readRDS(example_file)
+sce_object <- readRDS(example_file)
 
 # Basic usage - create gene panel for insulin expression in beta cells
 panel <- scGenePanel(
-  object = human_panc_islets,
+  object = sce_object,
   gene = "INS",                      # Insulin gene
   meta_group = "Age",                # Group by age (14y, 39y, 50y, 59y, 66y)
   cell_type_name = "Beta",           # Highlight beta cells
@@ -76,9 +76,9 @@ panel <- scGenePanel(
 )
 
 \donttest{
-# Advanced usage with custom colors and ordering
+# Advanced usage with custom colors and ordering, saving PNG and PDF files
 panel_advanced <- scGenePanel(
-  object = human_panc_islets,
+  object = sce_object,
   gene = "GCG",                      # Glucagon for alpha cells
   meta_group = "Sex",                # Group by sex (F/M)
   cell_type_name = "Alpha",          # Highlight alpha cells
@@ -88,13 +88,18 @@ panel_advanced <- scGenePanel(
   output_dir = tempdir()             # Save to temp directory
 )
 
-# Example with different cell type and gene
-somatostatin_panel <- scGenePanel(
-  object = human_panc_islets,
-  gene = "SST",                      # Somatostatin for delta cells
-  meta_group = "Batch",              # Group by batch
-  cell_type_name = "Delta",          # Highlight delta cells
-  cell_type_colname = "CellTypes"
-)
+# The same example data as a Seurat object (needs the SeuratObject package)
+if (requireNamespace("SeuratObject", quietly = TRUE)) {
+  seurat_file <- system.file("extdata", "human_panc_islets.Rds", package = "scGenePanel")
+  human_panc_islets <- readRDS(seurat_file)
+
+  somatostatin_panel <- scGenePanel(
+    object = human_panc_islets,
+    gene = "SST",                      # Somatostatin for delta cells
+    meta_group = "Batch",              # Group by batch
+    cell_type_name = "Delta",          # Highlight delta cells
+    cell_type_colname = "CellTypes"
+  )
+}
 }
 }
