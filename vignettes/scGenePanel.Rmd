@@ -71,7 +71,7 @@ BiocManager::install("scGenePanel")
 
 ## Data included in this package
 
-The package comes with the same example data in two formats: a `SingleCellExperiment` object (`sce_object.Rds`) and a Seurat object (`human_panc_islets.Rds`). They contain single cell RNAseq data of human pancreatic islets from five healthy donors published in [Shrestha et al., JCI Insight (2021)](https://insight.jci.org/articles/view/151621) that has been <u>downsampled to 500 cells</u>. The complete dataset is available in [zenodo](https://zenodo.org/record/7626110). See `inst/extdata/README.md` for details.
+The package comes with the same example data in two formats: a `SingleCellExperiment` object (`Shrestha_jci2021.500cells-sce.Rds`) and a Seurat object (`Shrestha_jci2021.500cells-seurat.Rds`). They contain single cell RNAseq data of human pancreatic islets from five healthy donors published in [Shrestha et al., JCI Insight (2021)](https://insight.jci.org/articles/view/151621) that has been <u>downsampled to 500 cells</u>. The complete dataset is available in [zenodo](https://zenodo.org/record/7626110). See `inst/extdata/README.md` for details.
 
 Key annotations included in the metadata are:
 
@@ -89,22 +89,24 @@ scGenePanel works with SingleCellExperiment and Seurat objects as the main input
 library(scGenePanel)
 library(SingleCellExperiment)
 
-sce_object <- readRDS(system.file("extdata", "sce_object.Rds", package = "scGenePanel"))
+sce_object <- readRDS(system.file("extdata", "Shrestha_jci2021.500cells-sce.Rds", package = "scGenePanel"))
 sce_object
 ```
 
 Alternatively, you can use your own SingleCellExperiment or Seurat object.
 
-The example object only has a `counts` assay. When there is no `logcounts` assay, scGenePanel log-normalizes the counts itself, the same way as Seurat's `LogNormalize` (counts divided by the total counts of the cell, multiplied by 10,000, then `log1p`). If your object already has `logcounts` (for example from `scuttle::logNormCounts()`), those values are used.
+scGenePanel uses the `logcounts` assay (log-normalized expression), which the example object has. If your object has no `logcounts` assay, scGenePanel log-normalizes the `counts` itself, the same way as Seurat's `LogNormalize` (counts divided by the total counts of the cell, multiplied by 10,000, then `log1p`). You can also add `logcounts` yourself first, for example with `scuttle::logNormCounts()`.
 
 ## Select cells
 
-Here we keep three cell types and three donor ages, using standard `SingleCellExperiment` subsetting:
+Here we keep the three main endocrine cell types (all five donor ages), using standard `SingleCellExperiment` subsetting:
 
 ```{r subset-sce}
-keep_cells <- sce_object$CellTypes %in% c("Alpha", "Beta", "Delta") &
-  sce_object$Age %in% c("14y", "39y", "66y")
+keep_cells <- sce_object$CellTypes %in% c("Alpha", "Beta", "Delta")
 sce <- sce_object[, keep_cells]
+
+# Drop the cell types that are no longer used
+sce$CellTypes <- droplevels(sce$CellTypes)
 
 # Cell type distribution
 table(sce$CellTypes)
@@ -117,7 +119,7 @@ table(sce$Age)
 
 `scGenePanel()` builds the multi-panel visual for one gene (`gene`), split by a metadata column (`meta_group`), highlighting one cell type (`cell_type_name`) from the cell type column (`cell_type_colname`). It returns the plot:
 
-```{r create-gene-panel, fig.width = 12, fig.height = 12, out.width = "100%"}
+```{r create-gene-panel, fig.width = 14.5, fig.height = 12.6, out.width = "100%"}
 panel <- scGenePanel(
   object = sce,
   gene = "INS",
@@ -125,7 +127,7 @@ panel <- scGenePanel(
   cell_type_name = "Beta",
   cell_type_colname = "CellTypes",
   col_palette = "Tableau",
-  group_order = c("14y", "39y", "66y")
+  group_order = c("14y", "39y", "50y", "59y", "66y")
 )
 panel
 ```
@@ -169,10 +171,10 @@ scGenePanel(
 )
 ```
 
-Or save the returned plot yourself, with the size and format you want. `scGenePanel()` prints a suggested size, based on the number of panels side by side (here 12 x 12 inches; up to 24 inches wide when there are many groups or cell types):
+Or save the returned plot yourself, with the size and format you want. `scGenePanel()` prints a suggested size, based on the number of panels side by side (here 14.5 x 12.6 inches; up to 24 inches wide when there are many groups or cell types):
 
 ```{r save-ggsave, eval = FALSE}
-ggplot2::ggsave("INS_Beta_Age.png", panel, width = 12, height = 12, dpi = 300, bg = "white")
+ggplot2::ggsave("INS_Beta_Age.png", panel, width = 14.5, height = 12.6, dpi = 300, bg = "white")
 ```
 
 ## Seurat objects
@@ -180,7 +182,7 @@ ggplot2::ggsave("INS_Beta_Age.png", panel, width = 12, height = 12, dpi = 300, b
 Seurat objects work the same way. They are read with the `SeuratObject` package, which needs to be installed for Seurat input. Here, glucagon (`GCG`) in alpha cells, split by donor sex:
 
 ```{r seurat-example, eval = requireNamespace("SeuratObject", quietly = TRUE), fig.width = 24, fig.height = 15, out.width = "100%"}
-seurat_object <- readRDS(system.file("extdata", "human_panc_islets.Rds", package = "scGenePanel"))
+seurat_object <- readRDS(system.file("extdata", "Shrestha_jci2021.500cells-seurat.Rds", package = "scGenePanel"))
 
 scGenePanel(
   object = seurat_object,
