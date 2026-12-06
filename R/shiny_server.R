@@ -143,8 +143,7 @@ create_genepanel_server <- function(data) {
         panel_df <- .validate_and_clean_nas(panel_df, input$cell_type_colname, input$meta_group)
 
         # Get the levels for the metadata group
-        levels_idents <- unique(panel_df$group)
-        levels_idents <- as.character(levels_idents)
+        levels_idents <- .ordered_levels(panel_df$group)
 
         message("Generating UMAP panel...")
         umap <- umap_panel(panel_df = panel_df,
@@ -207,8 +206,7 @@ create_genepanel_server <- function(data) {
                                 dim_red = input$dim_red)
         panel_df <- .validate_and_clean_nas(panel_df, input$cell_type_colname, input$meta_group)
 
-        levels_idents <- unique(panel_df$group)
-        levels_idents <- as.character(levels_idents)
+        levels_idents <- .ordered_levels(panel_df$group)
 
         umap_panel(panel_df = panel_df,
                    cell_type_colname = input$cell_type_colname,
@@ -243,8 +241,7 @@ create_genepanel_server <- function(data) {
                                 dim_red = input$dim_red)
         panel_df <- .validate_and_clean_nas(panel_df, input$cell_type_colname, input$meta_group)
 
-        levels_idents <- unique(panel_df$group)
-        levels_idents <- as.character(levels_idents)
+        levels_idents <- .ordered_levels(panel_df$group)
 
         violin_sig_panel(panel_df = panel_df,
                          cell_type_colname = input$cell_type_colname,

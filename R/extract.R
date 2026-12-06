@@ -176,3 +176,22 @@
          "Install it with install.packages('SeuratObject')", call. = FALSE)
   }
 }
+
+
+#' Order of the groups or cell types in the plots
+#'
+#' The factor levels if the column is a factor (only the levels that are used),
+#' otherwise sorted alphabetically. The same order is used in every panel.
+#'
+#' @param values Values of the group or cell type column
+#' @return Character vector with the values in plotting order
+#' @noRd
+
+.ordered_levels <- function(values) {
+  if (is.factor(values)) {
+    ordered_values <- levels(droplevels(values))
+  } else {
+    ordered_values <- sort(unique(as.character(values)))
+  }
+  return(ordered_values)
+}

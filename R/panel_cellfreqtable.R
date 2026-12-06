@@ -15,11 +15,7 @@
   selected_cluster_cells <- panel_df[panel_df$cell_type == cell_type_name, ]
 
   group_values <- selected_cluster_cells$group
-  group_levels <- if (is.factor(group_values)) {
-    levels(droplevels(group_values))
-  } else {
-    unique(as.character(group_values))
-  }
+  group_levels <- .ordered_levels(group_values)
   expression <- selected_cluster_cells$expr
 
   summary_table <- do.call(rbind, lapply(group_levels, function(group) {

@@ -29,11 +29,7 @@ violin_sig_panel <- function(panel_df,
 ) {
 
   # Order of the groups on the x axis: factor levels if the group is a factor, otherwise sorted
-  if (is.factor(panel_df$group)) {
-    group_levels <- levels(droplevels(panel_df$group))
-  } else {
-    group_levels <- sort(unique(as.character(panel_df$group)))
-  }
+  group_levels <- .ordered_levels(panel_df$group)
 
   # One color per group, named so each group keeps the same color in every cell type
   select_col <- discrete_col_palette(num_colors = length(levels_idents), palette = col_palette)
@@ -58,6 +54,11 @@ violin_sig_panel <- function(panel_df,
                      axis.text.x = ggplot2::element_text(angle = 45, hjust = 1),
                      legend.position = "none") +
       ggplot2::labs(title = x, x = NULL, y = NULL, fill = meta_group)
+
+    # No expression at all in this cell type: show a 0 to 1 axis instead of a meaningless one around 0
+    if (max(plot_data$expr) == 0) {
+      p <- p + ggplot2::expand_limits(y = c(0, 1))
+    }
 
     # Get unique values for current object subset
     levels_idents_subset <- levels(plot_data$group)
@@ -92,7 +93,8 @@ violin_sig_panel <- function(panel_df,
     p
   }
 
-  cell_types <- as.character(unique(panel_df$cell_type))
+  # Order of the cell types: factor levels if the cell type is a factor, otherwise sorted
+  cell_types <- .ordered_levels(panel_df$cell_type)
   panels <- lapply(cell_types, loop_idents)
 
   # transitioned to patchwork since cowplot wasn't aligning x-axis of each plot
