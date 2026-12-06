@@ -38,7 +38,7 @@ test_that("old Seurat objects are updated to the installed SeuratObject version"
   skip_if_not_installed("SeuratObject")
 
   # Pretend the bundled Seurat example was made with an older version
-  old_object <- readRDS(system.file("extdata", "human_panc_islets.Rds", package = "scGenePanel"))
+  old_object <- readRDS(system.file("extdata", "Shrestha_jci2021.500cells-seurat.Rds", package = "scGenePanel"))
   old_object@version <- package_version("4.0.0")
 
   updated <- suppressMessages(suppressWarnings(scGenePanel:::.update_seurat_object(old_object)))

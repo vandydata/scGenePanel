@@ -31,10 +31,10 @@ compact_test_object <- function(object) {
 seurat_data <- NULL
 if (requireNamespace("SeuratObject", quietly = TRUE)) {
   seurat_data <- compact_test_object(readRDS(system.file(
-    "extdata", "human_panc_islets.Rds", package = "scGenePanel"
+    "extdata", "Shrestha_jci2021.500cells-seurat.Rds", package = "scGenePanel"
   )))
 }
 
 sce_data <- compact_test_object(readRDS(system.file(
-  "extdata", "sce_object.Rds", package = "scGenePanel"
+  "extdata", "Shrestha_jci2021.500cells-sce.Rds", package = "scGenePanel"
 )))

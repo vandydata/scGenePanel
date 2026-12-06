@@ -24,14 +24,17 @@ if (interactive()){
 }
 
 # Example 2: Launch with SCE object
-data <- readRDS(system.file("extdata", "sce_object.Rds", package = "scGenePanel"))
+sce_file <- system.file("extdata", "Shrestha_jci2021.500cells-sce.Rds", package = "scGenePanel")
+data <- readRDS(sce_file)
 if (interactive()){
   scGenePanelShiny(data)
 }
 
 # Example 3: Launch with Seurat object (needs the SeuratObject package)
 if (interactive() && requireNamespace("SeuratObject", quietly = TRUE)){
-  data <- readRDS(system.file("extdata", "human_panc_islets.Rds", package = "scGenePanel"))
+  seurat_file <- system.file("extdata", "Shrestha_jci2021.500cells-seurat.Rds",
+                             package = "scGenePanel")
+  data <- readRDS(seurat_file)
   scGenePanelShiny(data)
 }
 

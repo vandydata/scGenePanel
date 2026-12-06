@@ -9,13 +9,16 @@ test_that("panel data has one row per cell with the expected columns", {
 })
 
 test_that("SCE without logcounts is log-normalized like Seurat", {
-  # The bundled SCE only has a 'counts' assay
+  # Remove the logcounts assay of the example, so only the counts are left
+  sce_counts_only <- sce_data
+  SummarizedExperiment::assay(sce_counts_only, "logcounts") <- NULL
+
   expect_message(
-    panel_df <- scGenePanel:::.panel_data(sce_data, "INS", "Age", "CellTypes", "umap"),
+    panel_df <- scGenePanel:::.panel_data(sce_counts_only, "INS", "Age", "CellTypes", "umap"),
     "No 'logcounts' assay found"
   )
 
-  counts <- SingleCellExperiment::counts(sce_data)
+  counts <- SingleCellExperiment::counts(sce_counts_only)
   expected <- log1p(counts["INS", ] / Matrix::colSums(counts) * 10000)
   expect_equal(panel_df$expr, as.numeric(expected))
 

@@ -62,7 +62,7 @@ group, in one visual
 # Load example pancreatic islet data (SingleCellExperiment) from package
 example_file <- system.file(
   "extdata",
-  "sce_object.Rds",
+  "Shrestha_jci2021.500cells-sce.Rds",
   package = "scGenePanel")
 sce_object <- readRDS(example_file)
 
@@ -90,7 +90,8 @@ panel_advanced <- scGenePanel(
 
 # The same example data as a Seurat object (needs the SeuratObject package)
 if (requireNamespace("SeuratObject", quietly = TRUE)) {
-  seurat_file <- system.file("extdata", "human_panc_islets.Rds", package = "scGenePanel")
+  seurat_file <- system.file("extdata", "Shrestha_jci2021.500cells-seurat.Rds",
+                             package = "scGenePanel")
   human_panc_islets <- readRDS(seurat_file)
 
   somatostatin_panel <- scGenePanel(
