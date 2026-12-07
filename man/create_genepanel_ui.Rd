@@ -13,6 +13,7 @@ create_genepanel_ui(data)
 A Shiny UI object
 }
 \description{
-Create the Shiny UI for scGenePanel
+The parts of the page (header, sidebar, tabs) are built by the \verb{.ui_*}
+helper functions below.
 }
 \keyword{internal}
