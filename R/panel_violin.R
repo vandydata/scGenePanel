@@ -99,7 +99,8 @@ violin_sig_panel <- function(panel_df,
 
   # transitioned to patchwork since cowplot wasn't aligning x-axis of each plot
   # correctly, due to different heighs of the rotated labels.
-  panel_figure <- patchwork::wrap_plots(panels, ncol = length(panels)) + patchwork::plot_layout(guides = 'collect', ncol = length(panels))
+  panel_figure <- patchwork::wrap_plots(panels, ncol = length(panels)) +
+    patchwork::plot_layout(guides = 'collect', ncol = length(panels))
 
   return(panel_figure)
 }

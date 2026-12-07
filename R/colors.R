@@ -38,14 +38,16 @@ discrete_col_palette <- function(num_colors, palette = NULL) {
   } else {
     palette <- "default"
     palette_str <- paste0(names(col_list), collapse = ", ")
-    message <- paste0("You have provided an unknown palette so defaulting to pal_ucscgb. Please choose from: ", palette_str, ".")
+    message <- paste0("You have provided an unknown palette so defaulting to pal_ucscgb. Please choose from: ",
+                      palette_str, ".")
     warning(message)
   }
 
   selected_palette <- col_list[[palette]]
 
   if (num_colors > length(selected_palette)) {
-    warning("Not enough colors in specified palette. Choose another or enter NULL (default to ggsci UCSCB Genome Browser palette).")
+    warning("Not enough colors in specified palette. ",
+            "Choose another or enter NULL (default to ggsci UCSCB Genome Browser palette).")
   }
 
   selected_palette

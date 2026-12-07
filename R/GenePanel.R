@@ -281,7 +281,8 @@ scGenePanel <- function(object,
   )
   violin_row <- ggpubr::annotate_figure(
     violin,
-    top = ggpubr::text_grob(paste0("B. ", gene, " expression per cell type"), x = 0.01, hjust = 0, face = "bold", size = 16)
+    top = ggpubr::text_grob(paste0("B. ", gene, " expression per cell type"),
+                            x = 0.01, hjust = 0, face = "bold", size = 16)
   )
   table_row <- ggpubr::annotate_figure(
     ggpubr::ggarrange(NULL, table, NULL, ncol = 3, widths = c(1, 18, 1)),

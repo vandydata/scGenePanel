@@ -49,7 +49,7 @@ create_genepanel_server <- function(data) {
         cell_type_labels <- paste0(names(cell_type_counts), " (", cell_type_counts, ")")
 
         # Create named vector for selectizeInput (values are the actual cell types, labels show counts)
-    cell_types <- stats::setNames(names(cell_type_counts), cell_type_labels)
+        cell_types <- stats::setNames(names(cell_type_counts), cell_type_labels)
 
         return(cell_types)
       }
@@ -364,7 +364,7 @@ create_genepanel_server <- function(data) {
       },
       content = function(file) {
         figure <- generate_umap_plot()
-    ggplot2::ggsave(file, plot = figure, device = grDevices::cairo_pdf,
+        ggplot2::ggsave(file, plot = figure, device = grDevices::cairo_pdf,
                         width = 10, height = 8, units = "in")
       }
     )
@@ -386,7 +386,7 @@ create_genepanel_server <- function(data) {
       },
       content = function(file) {
         figure <- generate_violin_plot()
-    ggplot2::ggsave(file, plot = figure, device = grDevices::cairo_pdf,
+        ggplot2::ggsave(file, plot = figure, device = grDevices::cairo_pdf,
                         width = 12, height = 6, units = "in")
       }
     )
@@ -408,7 +408,7 @@ create_genepanel_server <- function(data) {
       },
       content = function(file) {
         figure <- generate_table_plot()
-    ggplot2::ggsave(file, plot = figure, device = grDevices::cairo_pdf,
+        ggplot2::ggsave(file, plot = figure, device = grDevices::cairo_pdf,
                         width = 10, height = 6, units = "in")
       }
     )
