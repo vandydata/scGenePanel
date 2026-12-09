@@ -64,6 +64,18 @@ test_that("scGenePanel validates inputs", {
   expect_error(scGenePanel(sce_data), "argument.*missing")
 })
 
+test_that("small-group warning ignores cell types removed by subsetting", {
+  # Keep 3 cell types but not their factor levels, as after subset() without droplevels()
+  sce_subset <- sce_data[, sce_data$CellTypes %in% c("Alpha", "Beta", "Delta")]
+  obj_info <- scGenePanel:::.panel_metadata(sce_subset)
+
+  # Delta has fewer than 3 cells in some ages, but removed cell types such as Gamma are not reported
+  expect_warning(scGenePanel:::.check_cell_counts(obj_info, "Age", "CellTypes"), "Delta in 14y")
+  warning_message <- tryCatch(scGenePanel:::.check_cell_counts(obj_info, "Age", "CellTypes"),
+                              warning = function(w) conditionMessage(w))
+  expect_false(grepl("Gamma", warning_message))
+})
+
 test_that("scGenePanel only saves files when output_dir is given", {
   # Default output_dir = NULL: the plot is returned and no file is written
   files_before <- list.files(tempdir(), pattern = "^scGenePanel__", recursive = TRUE)

@@ -133,8 +133,17 @@
 .check_cell_counts <- function(obj_info, meta_group, cell_type_colname, min_cells = 3) {
   meta_data <- obj_info$meta
 
-  # Create cross-tabulation of cell types and meta groups
-  cell_counts <- table(meta_data[[cell_type_colname]], meta_data[[meta_group]])
+  # Create cross-tabulation of cell types and meta groups. Unused factor levels (e.g. cell types removed with
+  # subset()) are dropped, so they are not reported as groups with few cells.
+  cell_types <- meta_data[[cell_type_colname]]
+  groups <- meta_data[[meta_group]]
+  if (is.factor(cell_types)) {
+    cell_types <- droplevels(cell_types)
+  }
+  if (is.factor(groups)) {
+    groups <- droplevels(groups)
+  }
+  cell_counts <- table(cell_types, groups)
 
   # Check for groups with too few cells
   low_count_groups <- which(cell_counts < min_cells, arr.ind = TRUE)
