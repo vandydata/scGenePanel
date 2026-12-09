@@ -92,10 +92,10 @@ panel_advanced <- scGenePanel(
 if (requireNamespace("SeuratObject", quietly = TRUE)) {
   seurat_file <- system.file("extdata", "Shrestha_jci2021.500cells-seurat.Rds",
                              package = "scGenePanel")
-  human_panc_islets <- readRDS(seurat_file)
+  seurat_object <- readRDS(seurat_file)
 
   somatostatin_panel <- scGenePanel(
-    object = human_panc_islets,
+    object = seurat_object,
     gene = "SST",                      # Somatostatin for delta cells
     meta_group = "Batch",              # Group by batch
     cell_type_name = "Delta",          # Highlight delta cells
