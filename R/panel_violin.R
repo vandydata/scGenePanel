@@ -86,7 +86,9 @@ violin_sig_panel <- function(panel_df,
         # Brackets closer together and closer to the violins than the ggpubr defaults (0.12, 0.05, 0.03)
         step.increase = 0.07,
         bracket.nudge.y = 0.02,
-        tip.length = 0.01
+        tip.length = 0.01,
+        # Stars sit on their own bracket line, so they don't touch the next bracket above
+        vjust = 0.5
       )
     }
 

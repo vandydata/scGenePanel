@@ -182,6 +182,7 @@ test_that("significance brackets use the tighter spacing", {
         expect_equal(layer$stat_params$step.increase, 0.07)
         expect_equal(layer$stat_params$bracket.nudge.y, 0.02)
         expect_equal(layer$stat_params$tip.length, 0.01)
+        expect_equal(layer$aes_params$vjust, 0.5)
       }
     }
   }
