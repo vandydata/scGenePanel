@@ -23,7 +23,9 @@ knitr::opts_chunk$set(
   message = FALSE,
   warning = FALSE,
   fig.width = 7,
-  fig.height = 5
+  fig.height = 5,
+  # Figures at normal resolution (not double), to keep the package small
+  fig.retina = 1
 )
 
 ```
@@ -208,7 +210,7 @@ if (interactive()) {
   scGenePanelShiny(object = sce)
 }
 ```
-![The scGenePanel Shiny app](example-output-shiny.png){width=800px}
+![The scGenePanel Shiny app](example-output-shiny.jpg){width=800px}
 
 
 # Session information
