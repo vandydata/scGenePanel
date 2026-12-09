@@ -3,7 +3,7 @@
 `Shrestha_jci2021.500cells-seurat.Rds` and `Shrestha_jci2021.500cells-sce.Rds`
 contain the same small example of a processed healthy human pancreatic-islet
 single-cell RNA-seq data set, as a Seurat object and as a SingleCellExperiment
-object. They are included only for package examples, the vignette, and
+object. They are used for package examples, the vignette, and
 automated tests.
 
 ## Provenance
@@ -30,24 +30,3 @@ Attribution 4.0 International licence (CC BY 4.0). The data come from
 de-identified human pancreatic islet donors and contain no personally
 identifying information. The example objects may be redistributed under the
 terms of CC BY 4.0, with attribution to Shrestha et al. (2021) as cited above.
-
-## Files
-
-| File | Class | Dimensions | Assays and reductions |
-|---|---|---:|---|
-| `Shrestha_jci2021.500cells-seurat.Rds` | `Seurat` | 18,289 genes x 500 cells | `RNA` (log-normalized data); PCA and UMAP |
-| `Shrestha_jci2021.500cells-sce.Rds` | `SingleCellExperiment` | 18,289 genes x 500 cells | `counts` and `logcounts`; PCA and UMAP |
-
-Both objects contain the same cells, genes, metadata, UMAP and log-normalized
-expression values (the Seurat `data` layer and the SingleCellExperiment
-`logcounts` assay are identical). These log-normalized values are the ones of
-the published object. In that object, background (ambient) expression of
-strongly expressed genes such as INS, GCG and SST is set to 0 in cells where it
-is not truly expressed, so the values differ from log-normalizing the raw
-`counts`.
-
-Both objects include the following cell-level metadata columns:
-
-`orig.ident`, `nCount_RNA`, `nFeature_RNA`, `Library_ID`, `Age`, `Source`,
-`Sex`, `Batch`, `Replicates`, `percent.mt`, `RNA_snn_res.0.6`,
-`seurat_clusters`, and `CellTypes`.
