@@ -15,12 +15,13 @@ create_genepanel_server <- function(data) {
 
   server <- function(input, output, session) {
 
-    # Fast gene search
+    # Fast gene search. INS is selected for the example data, otherwise the user types a gene.
+    default_gene <- if ("INS" %in% rownames(data)) "INS" else character(0)
     updateSelectizeInput(
       session = session,
       inputId = "Gene",
       choices = sort(rownames(data)),
-      selected = "INS",
+      selected = default_gene,
       server = TRUE
     )
 
@@ -67,8 +68,8 @@ create_genepanel_server <- function(data) {
       cell_types <- get_cell_types()
 
       if(!is.null(cell_types)) {
-        # Set default to "Beta" if it exists, otherwise first option
-        default_selection <- if("celltypes" %in% cell_types) "celltypes" else cell_types[1]
+        # Select the first cell type
+        default_selection <- cell_types[1]
 
         updateSelectizeInput(
           session,
@@ -86,7 +87,7 @@ create_genepanel_server <- function(data) {
         cell_types <- get_cell_types()
 
         if(!is.null(cell_types)) {
-          default_selection <- if("Beta" %in% cell_types) "Beta" else cell_types[1]
+          default_selection <- cell_types[1]
 
           updateSelectizeInput(
             session,

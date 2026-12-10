@@ -96,6 +96,30 @@ create_genepanel_ui <- function(data) {
 }
 
 
+#' Default metadata column for the cell type annotation
+#'
+#' The first column with "cell" in its name (e.g. CellTypes, cell_type), otherwise the first column with "cluster"
+#' in its name (e.g. seurat_clusters), otherwise the first column.
+#'
+#' @param meta_cols Metadata columns that can be chosen
+#' @return One column name
+#' @noRd
+
+.ui_default_celltype_col <- function(meta_cols) {
+
+  cell_cols <- meta_cols[grepl("cell", meta_cols, ignore.case = TRUE)]
+  cluster_cols <- meta_cols[grepl("cluster", meta_cols, ignore.case = TRUE)]
+
+  if (length(cell_cols) > 0) {
+    return(cell_cols[1])
+  }
+  if (length(cluster_cols) > 0) {
+    return(cluster_cols[1])
+  }
+  return(meta_cols[1])
+}
+
+
 #' Dashboard header of the app
 #'
 #' @return A shinydashboard header
@@ -190,7 +214,7 @@ create_genepanel_ui <- function(data) {
              selectizeInput(inputId = "cell_type_colname",
                             label = "Metadata name for cell type annotation",
                             choices = meta_cols,
-                            selected = if("CellTypes" %in% meta_cols) "CellTypes" else meta_cols[1],
+                            selected = .ui_default_celltype_col(meta_cols),
                             options = list(
                               placeholder = "Select metadata column...",
                               maxOptions = 50
@@ -228,7 +252,7 @@ create_genepanel_ui <- function(data) {
              selectizeInput(inputId = "meta_group",
                             label = "Group - metadata column name for trait to explore",
                             choices = meta_cols,
-                            selected = if("Source" %in% meta_cols) "Source" else meta_cols[1],
+                            selected = meta_cols[1],
                             options = list(
                               placeholder = "Select metadata column...",
                               maxOptions = 50

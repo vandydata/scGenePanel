@@ -34,6 +34,12 @@ test_that("Shiny UI and server work with Seurat input", {
   })
 })
 
+test_that("default cell type column prefers 'cell', then 'cluster' columns", {
+  expect_equal(scGenePanel:::.ui_default_celltype_col(c("Age", "CellTypes", "seurat_clusters")), "CellTypes")
+  expect_equal(scGenePanel:::.ui_default_celltype_col(c("Age", "seurat_clusters", "Sex")), "seurat_clusters")
+  expect_equal(scGenePanel:::.ui_default_celltype_col(c("Age", "Sex")), "Age")
+})
+
 test_that("old Seurat objects are updated to the installed SeuratObject version", {
   skip_if_not_installed("SeuratObject")
 
