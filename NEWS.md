@@ -1,3 +1,14 @@
+# scGenePanel 0.99.2
+
+Follow-up to the Bioconductor review (accepted in 0.99.1).
+
+* `utils` and `grDevices` are now listed in Imports
+* Shiny app defaults no longer depend on the example data
+* Shiny server
+  * Per-cell data is computed once and shared by all plots
+  * Full panel now shows the error message when things go kaput
+  * Refactoring function to smaller helpers
+
 # scGenePanel 0.99.1
 
 Changes in response to the first Bioconductor review
