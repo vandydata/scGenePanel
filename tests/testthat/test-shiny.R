@@ -1,3 +1,8 @@
+# TRUE if the app returned its red "Error: ..." plot instead of a figure
+is_error_plot <- function(p) {
+  inherits(p, "ggplot") && length(p$layers) == 1 && grepl("^Error:", p$layers[[1]]$aes_params$label %||% "")
+}
+
 test_that("Shiny UI and server work with SingleCellExperiment input", {
   ui <- scGenePanel:::create_genepanel_ui(sce_data)
   expect_s3_class(ui, "shiny.tag")
@@ -11,10 +16,31 @@ test_that("Shiny UI and server work with SingleCellExperiment input", {
     session$setInputs(cell_type_name = "Beta")
 
     expect_true(inputs_valid())
-    expect_s3_class(suppressMessages(generate_full_figure()), "ggplot")
+
+    full_figure <- suppressMessages(generate_full_figure())
+    expect_s3_class(full_figure, "ggplot")
+    expect_false(is_error_plot(full_figure))
+
     expect_true(inherits(suppressMessages(generate_umap_plot()), "patchwork"))
     expect_true(inherits(suppressMessages(generate_violin_plot()), "patchwork"))
-    expect_s3_class(suppressMessages(generate_table_plot()), "ggplot")
+
+    table_plot <- suppressMessages(generate_table_plot())
+    expect_s3_class(table_plot, "ggplot")
+    expect_false(is_error_plot(table_plot))
+  })
+})
+
+test_that("Shiny plots show the error message when a plot can't be made", {
+  server <- scGenePanel:::create_genepanel_server(sce_data)
+
+  shiny::testServer(server, {
+    # The dimension reduction doesn't exist
+    session$setInputs(Gene = "INS", cell_type_colname = "CellTypes", meta_group = "Age",
+                      dim_red = "tsne", color = "Tableau")
+    session$setInputs(cell_type_name = "Beta")
+
+    expect_true(is_error_plot(suppressMessages(generate_full_figure())))
+    expect_true(is_error_plot(suppressMessages(generate_umap_plot())))
   })
 })
 
@@ -30,7 +56,9 @@ test_that("Shiny UI and server work with Seurat input", {
                       dim_red = "umap", color = "Tableau")
     session$setInputs(cell_type_name = "Beta")
 
-    expect_s3_class(suppressMessages(generate_full_figure()), "ggplot")
+    full_figure <- suppressMessages(generate_full_figure())
+    expect_s3_class(full_figure, "ggplot")
+    expect_false(is_error_plot(full_figure))
   })
 })
 
@@ -38,6 +66,19 @@ test_that("default cell type column prefers 'cell', then 'cluster' columns", {
   expect_equal(scGenePanel:::.ui_default_celltype_col(c("Age", "CellTypes", "seurat_clusters")), "CellTypes")
   expect_equal(scGenePanel:::.ui_default_celltype_col(c("Age", "seurat_clusters", "Sex")), "seurat_clusters")
   expect_equal(scGenePanel:::.ui_default_celltype_col(c("Age", "Sex")), "Age")
+})
+
+test_that("downloaded plots are saved as PNG and PDF", {
+  plot <- ggplot2::ggplot(data.frame(x = 1:3, y = 1:3), ggplot2::aes(x, y)) + ggplot2::geom_point()
+
+  png_file <- tempfile(fileext = ".png")
+  scGenePanel:::.save_plot(png_file, plot, "png", width = 4, height = 3)
+  expect_true(file.exists(png_file))
+
+  skip_if_not(capabilities("cairo"), "cairo_pdf is not available")
+  pdf_file <- tempfile(fileext = ".pdf")
+  scGenePanel:::.save_plot(pdf_file, plot, "pdf", width = 4, height = 3)
+  expect_true(file.exists(pdf_file))
 })
 
 test_that("old Seurat objects are updated to the installed SeuratObject version", {

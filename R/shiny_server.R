@@ -1,6 +1,6 @@
 #' Create the Shiny server for scGenePanel
 #'
-#' @param data A Seurat or SingleCellExperiment object containing the single-cell data
+#' @param data A Seurat or SingleCellExperiment object containing single cell data
 #' @return A Shiny server function
 #' @keywords internal
 #' @importFrom shiny renderText renderPlot req updateSelectizeInput observe
@@ -15,12 +15,12 @@ create_genepanel_server <- function(data) {
 
   server <- function(input, output, session) {
 
-    # Fast gene search. INS is selected for the example data, otherwise the user types a gene.
-    default_gene <- if ("INS" %in% rownames(data)) "INS" else character(0)
+    # Fast gene search. INS is selected for the example data, otherwise user types one in
+    default_gene <- if ("INS" %in% obj_info$genes) "INS" else character(0)
     updateSelectizeInput(
       session = session,
       inputId = "Gene",
-      choices = sort(rownames(data)),
+      choices = sort(obj_info$genes),
       selected = default_gene,
       server = TRUE
     )
@@ -60,7 +60,7 @@ create_genepanel_server <- function(data) {
     # Reactive value to track if dropdowns are synchronized
     values <- reactiveValues(dropdowns_synced = TRUE)
 
-    # Observer to update cell type choices when metadata column changes
+    # Update the cell type choices when the cell type column changes AND when the app starts
     observeEvent(input$cell_type_colname, {
       # Mark dropdowns as not synced
       values$dropdowns_synced <- FALSE
@@ -68,37 +68,14 @@ create_genepanel_server <- function(data) {
       cell_types <- get_cell_types()
 
       if(!is.null(cell_types)) {
-        # Select the first cell type
-        default_selection <- cell_types[1]
-
         updateSelectizeInput(
           session,
           "cell_type_name",
           choices = cell_types,
-          selected = default_selection
+          selected = cell_types[1]
         )
       }
     })
-
-    # Initialize cell type dropdown on app start
-    observe({
-      # Only run once when app starts
-      if(is.null(input$cell_type_name)) {
-        cell_types <- get_cell_types()
-
-        if(!is.null(cell_types)) {
-          default_selection <- cell_types[1]
-
-          updateSelectizeInput(
-            session,
-            "cell_type_name",
-            choices = cell_types,
-            selected = default_selection
-          )
-        }
-      }
-    })
-
 
     # Observer to mark dropdowns as synced when cell type is updated
     observeEvent(input$cell_type_name, {
@@ -126,22 +103,26 @@ create_genepanel_server <- function(data) {
       return(FALSE)
     })
 
+    # Per-cell data used by all plots, without cells that have NAs
+    panel_df <- reactive({
+      req(input$Gene, input$meta_group, input$cell_type_colname)
 
+      panel_df <- .panel_data(data,
+                              gene = input$Gene,
+                              meta_group = input$meta_group,
+                              cell_type_colname = input$cell_type_colname,
+                              dim_red = input$dim_red)
+      panel_df <- .validate_and_clean_nas(panel_df, input$cell_type_colname, input$meta_group)
+      panel_df
+    })
 
-    # Full Panel Integration
-    # Reactive expression to generate the full panel figure
+    # Full panel figure
     generate_full_figure <- reactive({
       req(input$Gene, input$cell_type_name, input$meta_group, input$cell_type_colname, input$color)
       req(inputs_valid())
 
       tryCatch({
-        # Per-cell data used by all panels, without cells that have NAs
-        panel_df <- .panel_data(data,
-                                gene = input$Gene,
-                                meta_group = input$meta_group,
-                                cell_type_colname = input$cell_type_colname,
-                                dim_red = input$dim_red)
-        panel_df <- .validate_and_clean_nas(panel_df, input$cell_type_colname, input$meta_group)
+        panel_df <- panel_df()
 
         # Get the levels for the metadata group
         levels_idents <- .ordered_levels(panel_df$group)
@@ -182,10 +163,11 @@ create_genepanel_server <- function(data) {
         figure <- figure + ggpubr::rremove("grid")
 
         message("Full panel generated successfully!")
-        return(figure)
+        figure
 
       }, error = function(e) {
         message("Something broke assembling the multi-panel: ", e$message)
+        .error_plot(e$message)
       })
     })
 
@@ -195,33 +177,20 @@ create_genepanel_server <- function(data) {
 
     # Individual UMAP plot
     generate_umap_plot <- reactive({
-
       req(input$Gene, input$cell_type_name, input$meta_group, input$cell_type_colname, input$color)
       req(inputs_valid())
 
       tryCatch({
-        panel_df <- .panel_data(data,
-                                gene = input$Gene,
-                                meta_group = input$meta_group,
-                                cell_type_colname = input$cell_type_colname,
-                                dim_red = input$dim_red)
-        panel_df <- .validate_and_clean_nas(panel_df, input$cell_type_colname, input$meta_group)
-
-        levels_idents <- .ordered_levels(panel_df$group)
-
+        panel_df <- panel_df()
         umap_panel(panel_df = panel_df,
                    cell_type_colname = input$cell_type_colname,
                    cell_type_name = input$cell_type_name,
                    meta_group = input$meta_group,
                    gene = input$Gene,
                    dim_red = input$dim_red,
-                   levels_idents = levels_idents)
+                   levels_idents = .ordered_levels(panel_df$group))
       }, error = function(e) {
-        ggplot2::ggplot() +
-          ggplot2::theme_void() +
-          ggplot2::annotate("text", x = 0.5, y = 0.5,
-                   label = paste("Error:", e$message),
-                   size = 5, color = "red")
+        .error_plot(e$message)
       })
     })
 
@@ -235,28 +204,16 @@ create_genepanel_server <- function(data) {
       req(inputs_valid())
 
       tryCatch({
-        panel_df <- .panel_data(data,
-                                gene = input$Gene,
-                                meta_group = input$meta_group,
-                                cell_type_colname = input$cell_type_colname,
-                                dim_red = input$dim_red)
-        panel_df <- .validate_and_clean_nas(panel_df, input$cell_type_colname, input$meta_group)
-
-        levels_idents <- .ordered_levels(panel_df$group)
-
+        panel_df <- panel_df()
         violin_sig_panel(panel_df = panel_df,
                          cell_type_colname = input$cell_type_colname,
                          cell_type_name = input$cell_type_name,
                          meta_group = input$meta_group,
                          gene = input$Gene,
                          col_palette = input$color,
-                         levels_idents = levels_idents)
+                         levels_idents = .ordered_levels(panel_df$group))
       }, error = function(e) {
-        ggplot2::ggplot() +
-          ggplot2::theme_void() +
-          ggplot2::annotate("text", x = 0.5, y = 0.5,
-                   label = paste("Error:", e$message),
-                   size = 5, color = "red")
+        .error_plot(e$message)
       })
     })
 
@@ -270,21 +227,14 @@ create_genepanel_server <- function(data) {
       req(inputs_valid())
 
       tryCatch({
-        panel_df <- .panel_data(data,
-                                gene = input$Gene,
-                                meta_group = input$meta_group,
-                                cell_type_colname = input$cell_type_colname,
-                                dim_red = input$dim_red)
-        panel_df <- .validate_and_clean_nas(panel_df, input$cell_type_colname, input$meta_group)
-
-        table_result <- cellfreq_panel(panel_df = panel_df,
+        table_result <- cellfreq_panel(panel_df = panel_df(),
                                        cell_type_name = input$cell_type_name,
                                        meta_group = input$meta_group,
                                        gene = input$Gene)
 
         # Convert grob to a plot that Shiny can render
         if (!is.null(table_result) && inherits(table_result, "grob")) {
-          p <- ggplot2::ggplot() +
+          ggplot2::ggplot() +
             ggplot2::theme_void() +
             ggplot2::theme(
               plot.margin = ggplot2::margin(20, 20, 20, 20),
@@ -292,22 +242,15 @@ create_genepanel_server <- function(data) {
             ) +
             ggplot2::annotation_custom(table_result, xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf) +
             ggplot2::xlim(0, 1) + ggplot2::ylim(0, 1)  # explicit limits for full stretching
-          return(p)
         } else {
           ggplot2::ggplot() +
             ggplot2::theme_void() +
             ggplot2::annotate("text", x = 0.5, y = 0.5,
-                     label = "No expression data found for this combination",
-                     size = 6, color = "gray50")
+                              label = "No expression data found for this combination",
+                              size = 6, color = "gray50")
         }
-
       }, error = function(e) {
-        # Error plot
-        ggplot2::ggplot() +
-          ggplot2::theme_void() +
-          ggplot2::annotate("text", x = 0.5, y = 0.5,
-                   label = paste("Error:", e$message),
-                   size = 5, color = "red")
+        .error_plot(e$message)
       })
     })
 
@@ -324,96 +267,89 @@ create_genepanel_server <- function(data) {
                   n_cell_types = length(unique(cell_types[!is.na(cell_types)])))
     })
 
+    # File names like scGenePanel_INS_Beta_2026-12-10.png
+    download_filename <- function(prefix, file_type) {
+      paste0(prefix, "_", input$Gene, "_", input$cell_type_name, "_", Sys.Date(), ".", file_type)
+    }
+
     # Download handlers
     # Full Panel downloads
     output$downloadFullPNG <- downloadHandler(
-      filename = function() {
-        paste0("scGenePanel_", input$Gene, "_", input$cell_type_name, "_", Sys.Date(), ".png")
-      },
-      content = function(file) {
-        figure <- generate_full_figure()
-        ggplot2::ggsave(file, plot = figure, device = "png", width = full_panel_size()$width,
-                        height = full_panel_size()$height, dpi = 300, bg = "white")
-      }
+      filename = function() download_filename("scGenePanel", "png"),
+      content = function(file) .save_plot(file, generate_full_figure(), "png",
+                                          full_panel_size()$width, full_panel_size()$height)
     )
-
     output$downloadFullPDF <- downloadHandler(
-      filename = function() {
-        paste0("scGenePanel_", input$Gene, "_", input$cell_type_name, "_", Sys.Date(), ".pdf")
-      },
-      content = function(file) {
-        figure <- generate_full_figure()
-        ggplot2::ggsave(file, plot = figure, device = grDevices::cairo_pdf,
-                        width = full_panel_size()$width, height = full_panel_size()$height, units = "in")
-      }
+      filename = function() download_filename("scGenePanel", "pdf"),
+      content = function(file) .save_plot(file, generate_full_figure(), "pdf",
+                                          full_panel_size()$width, full_panel_size()$height)
     )
 
     # UMAP downloads
     output$downloadUmapPNG <- downloadHandler(
-      filename = function() {
-        paste0("UMAP_", input$Gene, "_", input$cell_type_name, "_", Sys.Date(), ".png")
-      },
-      content = function(file) {
-        plot <- generate_umap_plot()
-        ggplot2::ggsave(file, plot = plot, device = "png", width = 10, height = 8, dpi = 300, bg = "white")
-      }
+      filename = function() download_filename("UMAP", "png"),
+      content = function(file) .save_plot(file, generate_umap_plot(), "png", width = 10, height = 8)
     )
-
     output$downloadUmapPDF <- downloadHandler(
-      filename = function() {
-        paste0("UMAP_", input$Gene, "_", input$cell_type_name, "_", Sys.Date(), ".pdf")
-      },
-      content = function(file) {
-        figure <- generate_umap_plot()
-        ggplot2::ggsave(file, plot = figure, device = grDevices::cairo_pdf,
-                        width = 10, height = 8, units = "in")
-      }
+      filename = function() download_filename("UMAP", "pdf"),
+      content = function(file) .save_plot(file, generate_umap_plot(), "pdf", width = 10, height = 8)
     )
 
     # Violin plot downloads
     output$downloadViolinPNG <- downloadHandler(
-      filename = function() {
-        paste0("Violin_", input$Gene, "_", input$cell_type_name, "_", Sys.Date(), ".png")
-      },
-      content = function(file) {
-        plot <- generate_violin_plot()
-        ggplot2::ggsave(file, plot = plot, device = "png", width = 12, height = 6, dpi = 300, bg = "white")
-      }
+      filename = function() download_filename("Violin", "png"),
+      content = function(file) .save_plot(file, generate_violin_plot(), "png", width = 12, height = 6)
     )
-
     output$downloadViolinPDF <- downloadHandler(
-      filename = function() {
-        paste0("Violin_", input$Gene, "_", input$cell_type_name, "_", Sys.Date(), ".pdf")
-      },
-      content = function(file) {
-        figure <- generate_violin_plot()
-        ggplot2::ggsave(file, plot = figure, device = grDevices::cairo_pdf,
-                        width = 12, height = 6, units = "in")
-      }
+      filename = function() download_filename("Violin", "pdf"),
+      content = function(file) .save_plot(file, generate_violin_plot(), "pdf", width = 12, height = 6)
     )
 
     # Table plot downloads
     output$downloadTablePNG <- downloadHandler(
-      filename = function() {
-        paste0("Table_", input$Gene, "_", input$cell_type_name, "_", Sys.Date(), ".png")
-      },
-      content = function(file) {
-        plot <- generate_table_plot()
-        ggplot2::ggsave(file, plot = plot, device = "png", width = 10, height = 6, dpi = 300, bg = "white")
-      }
+      filename = function() download_filename("Table", "png"),
+      content = function(file) .save_plot(file, generate_table_plot(), "png", width = 10, height = 6)
     )
-
     output$downloadTablePDF <- downloadHandler(
-      filename = function() {
-        paste0("Table_", input$Gene, "_", input$cell_type_name, "_", Sys.Date(), ".pdf")
-      },
-      content = function(file) {
-        figure <- generate_table_plot()
-        ggplot2::ggsave(file, plot = figure, device = grDevices::cairo_pdf,
-                        width = 10, height = 6, units = "in")
-      }
+      filename = function() download_filename("Table", "pdf"),
+      content = function(file) .save_plot(file, generate_table_plot(), "pdf", width = 10, height = 6)
     )
   }
 
   return(server)
+}
+
+
+#' Plot shown in the app instead of a figure when things go sideways
+#'
+#' @param error_message The error message to show
+#' @return A ggplot with the error message in red
+#' @noRd
+
+.error_plot <- function(error_message) {
+  ggplot2::ggplot() +
+    ggplot2::theme_void() +
+    ggplot2::annotate("text", x = 0.5, y = 0.5,
+                      label = paste("Error:", error_message),
+                      size = 5, color = "red")
+}
+
+
+#' Save a plot downloaded from the app
+#'
+#' @param file File path given by the download handler
+#' @param plot The plot to save
+#' @param file_type "png" or "pdf"
+#' @param width,height Dimensions in inches
+#' @return Nothing, the plot is written to `file`
+#' @noRd
+
+.save_plot <- function(file, plot, file_type, width, height) {
+  if (file_type == "png") {
+    ggplot2::ggsave(file, plot = plot, device = "png", width = width, height = height, units = "in",
+                    dpi = 300, bg = "white")
+  } else {
+    ggplot2::ggsave(file, plot = plot, device = grDevices::cairo_pdf, width = width, height = height,
+                    units = "in")
+  }
 }
