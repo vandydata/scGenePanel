@@ -30,6 +30,8 @@ Imports:
     methods,
     Matrix,
     stats,
+    utils,
+    grDevices,
     SingleCellExperiment,
     SummarizedExperiment,
     ggplot2,
