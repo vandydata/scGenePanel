@@ -7,7 +7,7 @@
 create_genepanel_server(data)
 }
 \arguments{
-\item{data}{A Seurat or SingleCellExperiment object containing the single-cell data}
+\item{data}{A Seurat or SingleCellExperiment object containing single cell data}
 }
 \value{
 A Shiny server function
